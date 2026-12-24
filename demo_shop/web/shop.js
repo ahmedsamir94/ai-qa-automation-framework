@@ -100,22 +100,30 @@ function translate() {
 }
 
 function quantityBox(id, item, value) {
-  const label = element('label', `${words().quantity}: ${nameOf(item)}`, { htmlFor: id });
+  const label = element('label', words().quantity, { htmlFor: id });
   label.style.fontWeight = 'normal';
   const box = element('input', undefined, { id, type: 'number', min: 1, max: 10, value });
+  // Screen readers also hear which product the box belongs to.
+  box.setAttribute('aria-label', `${words().quantity}: ${nameOf(item)}`);
   return [label, box];
 }
 
+let lastSearch = 0;
+
 async function showProducts() {
+  const search = ++lastSearch;
   const products = await api(
     'GET',
     `/api/products?search=${encodeURIComponent($('search').value)}`,
   );
+  // A slow answer to an older search must not replace the newer one.
+  if (search !== lastSearch) return;
   $('none').hidden = products.length > 0;
   $('products').replaceChildren(
     ...products.map((product) => {
       const item = element('li');
-      const [label, box] = quantityBox(`quantity-${product.sku}`, product, 1);
+      const id = `quantity-${product.sku}`;
+      const [label, box] = quantityBox(id, product, $(id)?.value ?? 1);
       const button = element('button', product.sold_out ? words().soldOut : words().add, {
         type: 'button',
         disabled: product.sold_out,

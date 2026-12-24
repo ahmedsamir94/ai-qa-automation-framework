@@ -15,27 +15,28 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 
 ## Cart
 
-| Rule   | What must be true                                               | Priority |
-| ------ | --------------------------------------------------------------- | -------- |
-| CRT-01 | The cart total is the sum of price times quantity of each line. | P1       |
-| CRT-02 | A quantity is a whole number from 1 to 10.                      | P1       |
-| CRT-03 | A customer sees only their own cart.                            | P1       |
+| Rule   | What must be true                                                    | Priority |
+| ------ | -------------------------------------------------------------------- | -------- |
+| CRT-01 | The cart total is the sum of price times quantity of each line.      | P1       |
+| CRT-02 | A quantity is a whole number from 1 to 10.                           | P1       |
+| CRT-03 | A customer sees only their own cart.                                 | P1       |
+| CRT-04 | A quantity the customer typed stays when the product list refreshes. | P1       |
 
 ## Coupons
 
-| Rule   | What must be true                                                                                   | Priority |
-| ------ | --------------------------------------------------------------------------------------------------- | -------- |
-| CPN-01 | A coupon takes its percentage off the cart total, rounded to two decimals with halves rounded up.   | P1       |
-| CPN-02 | A coupon works up to its last day, and after that it is refused and the total does not change.      | P1       |
-| CPN-03 | A customer can use the same coupon once.                                                            | P2       |
+| Rule   | What must be true                                                                                 | Priority |
+| ------ | ------------------------------------------------------------------------------------------------- | -------- |
+| CPN-01 | A coupon takes its percentage off the cart total, rounded to two decimals with halves rounded up. | P1       |
+| CPN-02 | A coupon works up to its last day, and after that it is refused and the total does not change.    | P1       |
+| CPN-03 | A customer can use the same coupon once.                                                          | P2       |
 
 ## Payment
 
-| Rule   | What must be true                                                                | Priority |
-| ------ | -------------------------------------------------------------------------------- | -------- |
-| PAY-01 | The same checkout request sent twice creates one order and one charge.           | P1       |
-| PAY-02 | A declined card creates no order, holds no stock and keeps the cart.             | P1       |
-| PAY-03 | The amount charged is the cart total after the coupon.                           | P1       |
+| Rule   | What must be true                                                      | Priority |
+| ------ | ---------------------------------------------------------------------- | -------- |
+| PAY-01 | The same checkout request sent twice creates one order and one charge. | P1       |
+| PAY-02 | A declined card creates no order, holds no stock and keeps the cart.   | P1       |
+| PAY-03 | The amount charged is the cart total after the coupon.                 | P1       |
 
 ## Stock
 
@@ -48,41 +49,41 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 
 ## Orders and warehouse
 
-| Rule   | What must be true                                                                             | Priority |
-| ------ | --------------------------------------------------------------------------------------------- | -------- |
-| ORD-01 | Every paid order reaches the warehouse with the same products and quantities.                 | P1       |
-| ORD-02 | An order ships only after every line is picked.                                               | P1       |
-| ORD-03 | The customer, order management and the warehouse always show the same status for an order.    | P1       |
-| ORD-04 | An order cannot be cancelled after it ships.                                                  | P1       |
+| Rule   | What must be true                                                                          | Priority |
+| ------ | ------------------------------------------------------------------------------------------ | -------- |
+| ORD-01 | Every paid order reaches the warehouse with the same products and quantities.              | P1       |
+| ORD-02 | An order ships only after every line is picked.                                            | P1       |
+| ORD-03 | The customer, order management and the warehouse always show the same status for an order. | P1       |
+| ORD-04 | An order cannot be cancelled after it ships.                                               | P1       |
 
 ## Access
 
-| Rule   | What must be true                                     | Priority |
-| ------ | ----------------------------------------------------- | -------- |
-| SEC-01 | A customer can open only their own orders.            | P1       |
-| SEC-02 | Only warehouse staff can pick, ship or deliver.       | P1       |
+| Rule   | What must be true                               | Priority |
+| ------ | ----------------------------------------------- | -------- |
+| SEC-01 | A customer can open only their own orders.      | P1       |
+| SEC-02 | Only warehouse staff can pick, ship or deliver. | P1       |
 
 ## When a service is down
 
-| Rule   | What must be true                                                                              | Priority |
-| ------ | ---------------------------------------------------------------------------------------------- | -------- |
-| RES-01 | When payment is down, checkout says so in plain words, creates no order and keeps the cart.    | P1       |
-| RES-02 | When coupons are down, the customer can still buy at the full price.                           | P2       |
-| RES-03 | When events are down, the purchase still completes.                                            | P2       |
+| Rule   | What must be true                                                                           | Priority |
+| ------ | ------------------------------------------------------------------------------------------- | -------- |
+| RES-01 | When payment is down, checkout says so in plain words, creates no order and keeps the cart. | P1       |
+| RES-02 | When coupons are down, the customer can still buy at the full price.                        | P2       |
+| RES-03 | When events are down, the purchase still completes.                                         | P2       |
 
 ## Analytics events
 
-| Rule   | What must be true                                                                                  | Priority |
-| ------ | -------------------------------------------------------------------------------------------------- | -------- |
+| Rule   | What must be true                                                                                   | Priority |
+| ------ | --------------------------------------------------------------------------------------------------- | -------- |
 | EVT-01 | Each completed purchase sends one purchase event with the order number, the total and the currency. | P1       |
-| EVT-02 | No event carries the customer's name, phone or address.                                            | P1       |
+| EVT-02 | No event carries the customer's name, phone or address.                                             | P1       |
 
 ## Screens
 
-| Rule  | What must be true                                                                             | Priority |
-| ----- | --------------------------------------------------------------------------------------------- | -------- |
-| UI-01 | The shop works in English and Arabic, and Arabic pages read from right to left.               | P2       |
-| UI-02 | Every page can be used with a keyboard and has no serious accessibility problem.              | P2       |
+| Rule  | What must be true                                                                | Priority |
+| ----- | -------------------------------------------------------------------------------- | -------- |
+| UI-01 | The shop works in English and Arabic, and Arabic pages read from right to left.  | P2       |
+| UI-02 | Every page can be used with a keyboard and has no serious accessibility problem. | P2       |
 
 ## AI assistant answers
 

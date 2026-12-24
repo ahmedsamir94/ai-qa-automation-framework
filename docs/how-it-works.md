@@ -48,9 +48,13 @@ The last one matters when a requirement changes. Someone edits one sentence in t
 
 While I built this repository, the gate refused a run in which every test had passed. Two search tests, one for "saffron" and one for "SAFFRON", had saved their evidence under names that differ only in upper and lower case. A Mac treats those as one file, so the second had overwritten the first. There is now a test for that.
 
+## A test that fails only sometimes
+
+There are no retries. A test that passes the second time is a finding, and one of them led to a real defect in the demo shop. The test for the limit of ten failed in one run and passed in the others. The product list was still refreshing while the quantity was typed, and it put the box back to 1. A customer with a slow connection would have paid for one cup and not three. That is now rule CRT-04, with a test that holds the search back on purpose, so it hits the problem every time.
+
 ## Testing the tests
 
-`python -m qa_kit faults` starts the shop 30 times, each time with one fault in it, and runs the tests. A fault counts as caught only when a test of the broken rule fails. [planted-faults.md](planted-faults.md) has the result.
+`python -m qa_kit faults` starts the shop 31 times, each time with one fault in it, and runs the tests. A fault counts as caught only when a test of the broken rule fails. [planted-faults.md](planted-faults.md) has the result.
 
 The gates have their own tests in `qa_kit/tests`. They take good results, break one thing at a time, and check that the gate notices.
 

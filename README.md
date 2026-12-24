@@ -6,15 +6,19 @@ This repository shows how I test. The rules come first, every test is linked to 
 
 Everything runs against a small online shop that is part of the repository, so you can try all of it on your own computer. The shop is invented. It has a customer app in English and Arabic, a seller page, a warehouse page and four separate databases that have to agree with each other.
 
-![Test report after a fault was planted in the shop: the coupon discount is rounded the wrong way](docs/images/report.png)
+![The demo shop in Arabic, with two products and a coupon in the cart](docs/images/shop-arabic.png)
+
+This is the report after I planted a fault in the shop. The coupon discount is rounded the wrong way, and customers pay 0.01 SAR too much:
+
+![Test report with 3 of 224 tests failed, and the first failure open](docs/images/report.png)
 
 ## What a run shows
 
 | | |
 | --- | --- |
-| 36 rules | each one has at least one test that quotes it word for word |
-| 224 tests | 165 in Python and 59 in Chrome, Firefox, Safari and a phone screen, in about 15 seconds |
-| 30 planted faults | each one is caught by a test of the rule it breaks |
+| 37 rules | each one has at least one test that quotes it word for word |
+| 228 tests | 165 in Python and 63 in Chrome, Firefox, Safari and a phone screen, in about 15 seconds |
+| 31 planted faults | each one is caught by a test of the rule it breaks |
 | 2 gates | one before the run, for the plan, and one before the report, for the results |
 
 ## Run it
@@ -35,7 +39,7 @@ Then open `build/report.html`. The other commands:
 | Command | What it does |
 | --- | --- |
 | `python -m demo_shop` | starts the shop at http://127.0.0.1:8080, with `/seller` and `/warehouse` |
-| `python -m demo_shop --fault oversell` | starts the shop with a fault in it. All 30 are listed in `demo_shop/faults.py` |
+| `python -m demo_shop --fault oversell` | starts the shop with a fault in it. All 31 are listed in `demo_shop/faults.py` |
 | `python -m qa_kit plan` | checks that every rule has a test and every test has a rule |
 | `python -m qa_kit faults` | plants every fault, one at a time, and checks that the tests notice |
 | `python -m qa_kit drift RUN_1 RUN_2` | compares the verdicts of two runs |

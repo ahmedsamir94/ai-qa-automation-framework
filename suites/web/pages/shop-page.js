@@ -27,13 +27,18 @@ export class ShopPage {
     return this.page.getByRole('listitem').filter({ hasText: name });
   }
 
+  // The box in the product list. The cart has one with the same name, further down the page.
+  quantity(name) {
+    return this.product(name).getByLabel(`Quantity: ${name}`).first();
+  }
+
   addButton(name) {
     return this.page.getByRole('button', { name: `Add to cart: ${name}` });
   }
 
   async add(name, quantity = 1) {
     await this.search.fill(name);
-    await this.product(name).getByLabel(`Quantity: ${name}`).first().fill(String(quantity));
+    await this.quantity(name).fill(String(quantity));
     await this.addButton(name).click();
   }
 

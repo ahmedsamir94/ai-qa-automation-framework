@@ -50,6 +50,30 @@ test(
 );
 
 test(
+  'a typed quantity survives a slow search',
+  rule('CRT-04', 'A quantity the customer typed stays when the product list refreshes.'),
+  async ({ data, page, shop }) => {
+    const cup = await data.product({ price: '25.00' });
+    await shop.open();
+    await expect(shop.product('Coffee pot'), 'the full list is shown').toBeVisible();
+    // Hold the answer to the search until the customer has typed a quantity.
+    let release;
+    const typed = new Promise((resolve) => (release = resolve));
+    await page.route('**/api/products?search=Cup*', async (route) => {
+      await typed;
+      await route.continue();
+    });
+    await shop.search.fill(cup.name_en);
+    await shop.quantity(cup.name_en).fill('3');
+    release();
+    await expect(shop.product('Coffee pot'), 'the list is refreshed').toHaveCount(0);
+    await expect(shop.quantity(cup.name_en), 'the quantity is still 3').toHaveValue('3');
+    await shop.addButton(cup.name_en).click();
+    await expect(shop.value(shop.cart, 'Total'), 'three are in the cart').toHaveText('75.00 SAR');
+  },
+);
+
+test(
   'an expired coupon is refused and the total stays',
   rule(
     'CPN-02',

@@ -11,6 +11,7 @@ Written by `python -m qa_kit plan --write`. The pipeline fails when this file is
 | CRT-01 | P1 | The cart total is the sum of price times quantity of each line. | `api/test_cart.py::test_total_adds_price_times_quantity_of_each_line`<br>`api/test_cart.py::test_total_follows_a_changed_quantity` |
 | CRT-02 | P1 | A quantity is a whole number from 1 to 10. | `api/test_cart.py::test_any_other_quantity_is_refused`<br>`api/test_cart.py::test_first_and_last_allowed_quantity_are_accepted`<br>`web/tests/buying.spec.js::a quantity over ten is refused in plain words` |
 | CRT-03 | P1 | A customer sees only their own cart. | `api/test_cart.py::test_two_customers_do_not_share_a_cart` |
+| CRT-04 | P1 | A quantity the customer typed stays when the product list refreshes. | `web/tests/buying.spec.js::a typed quantity survives a slow search` |
 | CPN-01 | P1 | A coupon takes its percentage off the cart total, rounded to two decimals with halves rounded up. | `api/test_coupons.py::test_discount_is_rounded_to_two_decimals` |
 | CPN-02 | P1 | A coupon works up to its last day, and after that it is refused and the total does not change. | `api/test_coupons.py::test_coupon_is_refused_the_day_after`<br>`api/test_coupons.py::test_coupon_works_on_its_last_day`<br>`web/tests/buying.spec.js::an expired coupon is refused and the total stays` |
 | CPN-03 | P2 | A customer can use the same coupon once. | `api/test_coupons.py::test_second_use_is_refused_but_another_customer_can_use_it` |
