@@ -67,6 +67,8 @@ filter();
 def page(known, lock, build=config.BUILD):
     """The full report as one HTML file that opens without a server."""
     suites = results.load(build)
+    if not suites:
+        raise SystemExit("There are no results to report. Run the tests first.")
     rows = [row | {"suite": suite["suite"]} for suite in suites for row in suite["rows"]]
     order = {"FAIL": 0, "BLOCKED": 1, "SKIPPED": 2, "PASS": 3}
     rows.sort(key=lambda row: (order[row["verdict"]], row["rules"][0]["id"]))

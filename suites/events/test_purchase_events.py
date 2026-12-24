@@ -35,7 +35,7 @@ def test_repeated_and_failed_checkouts_send_no_extra_event(data, ledger, check):
 
 @rule("EVT-02", "No event carries the customer's name, phone or address.")
 def test_events_hold_no_personal_data(data, ledger, check):
-    sara = data.customer("Sara Privacy", "+966 50 000 0001")
+    sara = data.customer("Sara Privacy", "+966 00 000 0001")
     sara.buy(data.product())
     events = ledger.events(sara)
     sent = json.dumps(events, ensure_ascii=False)

@@ -1,4 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+import pytest
 
 from qa_kit.testing import rule
 from suites.support.shop import DECLINED_CARD
@@ -51,3 +54,23 @@ def test_charge_is_the_total_after_the_coupon(data, ledger, check):
     check.used(product=sku, price="33.35", quantity=2, coupon="10%", order=order)
     check("total shown to the customer", total, "60.03")
     check("charge in the database, in halalas", ledger.charges(order), [6003])
+
+
+@pytest.mark.parametrize("attempt", range(1, 4))
+@rule("PAY-04", "Paying for the same cart in two windows creates one order.")
+def test_two_windows_pay_once(data, ledger, check, attempt):
+    sku, code, sara = data.product(price="80.00", stock=10), data.coupon(10), data.customer()
+    sara.put_in_cart(sku)
+    sara.use_coupon(code)
+    together = Barrier(2)
+
+    def pay(window):
+        together.wait()
+        return sara.checkout(request_key=f"window-{window}").status
+
+    with ThreadPoolExecutor(2) as pool:
+        answers = sorted(pool.map(pay, [1, 2]))
+    check.used(product=sku, customer=sara.id, coupon=code, attempt=attempt)
+    check("answers", answers, [200, 409])
+    check("orders", len(ledger.orders_of(sara)), 1)
+    check("stock", ledger.stock(sku), {"free": 9, "reserved": 1})

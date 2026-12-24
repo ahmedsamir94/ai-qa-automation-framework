@@ -2,7 +2,7 @@
 
 import pytest
 
-from qa_kit import plan
+from qa_kit import listing, plan
 
 RULES = """## Cart
 | Rule | What must be true | Priority |
@@ -90,7 +90,25 @@ def test_a_quote_over_several_lines_is_read(project):
 
 def test_only_a_clean_plan_with_a_reviewer_is_locked(project, tmp_path):
     with pytest.raises(ValueError, match="open problems"):
-        plan.lock(project(browser=""), "A reviewer", tmp_path)
+        plan.lock(project(browser=""), "A reviewer", [], tmp_path)
     with pytest.raises(ValueError, match="reviewer's name"):
-        plan.lock(project(), "  ", tmp_path)
-    assert plan.lock(project(), "A reviewer", tmp_path)["fingerprint"] == plan.locked(tmp_path)["fingerprint"]
+        plan.lock(project(), "  ", [], tmp_path)
+    assert plan.lock(project(), "A reviewer", [], tmp_path)["fingerprint"] == plan.locked(tmp_path)["fingerprint"]
+
+
+def test_a_changed_line_of_test_code_breaks_the_lock(project, tmp_path):
+    kept = plan.lock(project(), "Mona", [], tmp_path)
+    weaker = project(python=GOOD.replace("pass", "assert True"))
+    assert plan.lock_problems(weaker, kept) == ["the rules or the tests changed after Mona locked the plan"]
+
+
+def test_a_commented_out_browser_test_does_not_count(project):
+    assert "CRT-02 has no test: The cart keeps ten lines." in project(browser=f"/*\n{BROWSER}*/\n").problems
+
+
+def test_the_runners_and_the_code_must_agree(project):
+    cases = ["suites/test_cart.py::test_total[a]", "suites/test_cart.py::TestMoney::test_hidden"]
+    assert listing.problems(project(), cases) == [
+        "suites/test_cart.py::TestMoney::test_hidden runs but names no rule",
+        "suites/cart.spec.js::ten lines is in the code but does not run",
+    ]

@@ -1,10 +1,10 @@
 # Where each part comes from
 
-I have tested software for more than nine years, the last four in Riyadh, in food delivery, payments and e-commerce. Each part of this repository is a small public version of something I built or ran at work.
+I have tested software for more than nine years, the last four in Riyadh, in food delivery, payments and e-commerce. Each part of this repository is a small public version of something I built or ran, at work or as my own project.
 
 The code here was written for this repository and the shop is invented. The code, data, screens and findings of the companies I worked for belong to them, and none of it is here.
 
-| What I did at work | The public version |
+| What I did | The public version |
 | --- | --- |
 | Built one automation kit for all suites, with one configuration, one result format and one report generator | [`qa_kit/`](../qa_kit) |
 | Merged several plans into one of 1,485 test cases, with a matrix that links each case to its requirement | [`rules/`](../rules), [`qa_kit/plan.py`](../qa_kit/plan.py), [traceability.md](traceability.md) |
@@ -15,4 +15,4 @@ The code here was written for this repository and the shop is invented. The code
 | Ran load tests at five levels to find the breaking point before customers do | [`suites/load/`](../suites/load) |
 | Built a one-command tool for test data, so no run starts on stale data | [`suites/support/data.py`](../suites/support/data.py) |
 | Tested AI answers for made-up numbers, false quotes, leaks and changes from run to run | [`suites/ai_answers/`](../suites/ai_answers) |
-| Ran test cycles through my own multi-agent system, and planted faults to see if it could be trusted | [`skills/`](../skills), [`agents/`](../agents), [the workspace](ai-quality-workspace.md) |
+| Ran test cycles through the multi-agent system I built as a personal project, and planted faults to see if it could be trusted | [`skills/`](../skills), [`agents/`](../agents), [the workspace](ai-quality-workspace.md) |

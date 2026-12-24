@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
-const BUILD = path.resolve(process.env.QA_BUILD ?? path.join(ROOT, 'build'));
+const BUILD = path.resolve(ROOT, process.env.QA_BUILD ?? 'build');
 const VERDICTS = { passed: 'PASS', failed: 'FAIL', timedOut: 'FAIL', skipped: 'SKIPPED' };
 const COLOURS = new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g');
 
@@ -12,6 +12,12 @@ const COLOURS = new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g');
 // so one gate and one report cover all of them.
 export default class ResultsReporter {
   rows = [];
+
+  // `playwright test --list` runs nothing. The plan gate uses it to learn which tests exist.
+  onBegin(config, suite) {
+    this.listing = process.env.QA_LIST;
+    if (this.listing) writeFileSync(this.listing, JSON.stringify(suite.allTests().map(idOf)));
+  }
 
   onTestEnd(test, result) {
     const notes = (type) =>
@@ -24,9 +30,8 @@ export default class ResultsReporter {
     const project = test.parent.project().name;
     // Hooks and fixtures only open and close the browser, so they are not steps of the test.
     const steps = result.steps.filter((step) => step.category !== 'hook').flatMap(withInner);
-    const file = path.relative(ROOT, test.location.file).split(path.sep).join('/');
     this.rows.push({
-      id: `${file}::${test.title} [${project}]`,
+      id: idOf(test),
       title: `${test.title[0].toUpperCase()}${test.title.slice(1)} (${project})`,
       rules,
       verdict: VERDICTS[result.status] ?? 'BLOCKED',
@@ -66,6 +71,12 @@ export default class ResultsReporter {
 const withInner = (step) => [step, ...step.steps.flatMap(withInner)];
 const plain = (error) => (error?.message ?? '').replace(COLOURS, '');
 
+function idOf(test) {
+  const file = path.relative(ROOT, test.location.file).split(path.sep).join('/');
+  return `${file}::${test.title} [${test.parent.project().name}]`;
+}
+
+// Playwright gives the received value only when a check fails. After a pass it is the expected one.
 function asCheck(step) {
   const expected = String(step.params?.expected ?? 'yes');
   const received = /Received[^:]*:\s*"?(.*?)"?$/m.exec(plain(step.error))?.[1];

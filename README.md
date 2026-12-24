@@ -10,15 +10,15 @@ Everything runs against a small online shop that is part of the repository, so y
 
 This is the report after I planted a fault in the shop. The coupon discount is rounded the wrong way, and customers pay 0.01 SAR too much:
 
-![Test report with 3 of 228 tests failed, and the first failure open](docs/images/report.png)
+![Test report with 3 of 309 tests failed, and the first failure open](docs/images/report.png)
 
 ## What a run shows
 
 | | |
 | --- | --- |
-| 37 rules | each one has at least one test that quotes it word for word |
-| 228 tests | 165 in Python and 63 in Chrome, Firefox, Safari and a phone screen, in about 15 seconds |
-| 31 planted faults | each one is caught by a test of the rule it breaks |
+| 39 rules | each one has at least one test that quotes it word for word |
+| 309 tests | 235 in Python and 74 in Chrome, Firefox, Safari and a phone screen. 153 test the shop, and 156 test the AI answer checks against sample answers with known mistakes |
+| 33 planted faults | each one is caught by a test of the rule it breaks |
 | 2 gates | one before the run, for the plan, and one before the report, for the results |
 
 ## Run it
@@ -31,7 +31,8 @@ cd ai-qa-automation-framework
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 (cd suites/web && npm ci && npx playwright install)
-python -m qa_kit cycle --reviewer "Your name"
+python -m qa_kit lock --reviewer "Your name"
+python -m qa_kit cycle
 ```
 
 Then open `build/report.html`. The other commands:
@@ -39,8 +40,9 @@ Then open `build/report.html`. The other commands:
 | Command | What it does |
 | --- | --- |
 | `python -m demo_shop` | starts the shop at http://127.0.0.1:8080, with `/seller` and `/warehouse` |
-| `python -m demo_shop --fault oversell` | starts the shop with a fault in it. All 31 are listed in `demo_shop/faults.py` |
+| `python -m demo_shop --fault oversell` | starts the shop with a fault in it. All 33 are listed in `demo_shop/faults.py` |
 | `python -m qa_kit plan` | checks that every rule has a test and every test has a rule |
+| `python -m qa_kit lock` | freezes the rules, the tests and the list of cases after a person has read them |
 | `python -m qa_kit faults` | plants every fault, one at a time, and checks that the tests notice |
 | `python -m qa_kit drift RUN_1 RUN_2` | compares the verdicts of two runs |
 | `python -m suites.support.data` | makes new test data in a running shop and checks that it's usable |
@@ -105,7 +107,7 @@ There are also four [agents](agents): a planner, a driver, a checker and a judge
 
 - Code or data from my jobs. The code was written for this repository, and [the background page](docs/background.md) says which work each part comes from.
 - Mobile app tests. The shop has no app, only a page that also runs on a phone screen.
-- Calls to a language model. The AI checks read saved answers, so you don't need a key to run them.
+- Calls to a language model. The AI checks read saved answers, so you don't need a key to run them. They are plain rules with [known limits](suites/ai_answers/checks.py), not a replacement for a person who reads the answers.
 
 ## About me
 

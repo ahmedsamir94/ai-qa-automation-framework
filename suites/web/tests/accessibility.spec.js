@@ -67,3 +67,40 @@ test(
     );
   },
 );
+
+test(
+  'staff add, pick and ship with the keyboard only',
+  rule('UI-02', EVERYONE),
+  async ({ data, seller, shop, warehouse }) => {
+    const cup = await data.product();
+    await shop.open();
+    await shop.add(cup.name_en);
+    await shop.pay();
+    const number = await shop.orderNumber();
+
+    const form = seller.page;
+    await seller.open();
+    const name = `Tray ${number}`;
+    const values = { 'Name in English': name, 'Name in Arabic': 'صينية', 'Price in SAR': '9.00' };
+    for (const [label, value] of Object.entries({ ...values, Stock: '3' })) {
+      await tabTo(form, form.getByLabel(label));
+      await form.keyboard.press('ControlOrMeta+A');
+      await form.keyboard.type(value);
+    }
+    await tabTo(form, form.getByRole('button', { name: 'Send for approval' }));
+    await form.keyboard.press('Enter');
+    await expect(seller.message, 'the product is sent').toHaveText(
+      `${name} is waiting for approval.`,
+    );
+
+    await warehouse.open();
+    const job = warehouse.order(number);
+    await expect(job, 'the order is listed').toContainText('placed');
+    await tabTo(warehouse.page, job.getByRole('button', { name: `Pick ${cup.sku}` }));
+    await warehouse.page.keyboard.press('Enter');
+    await expect(job, 'the order is picked').toContainText('picked');
+    await tabTo(warehouse.page, job.getByRole('button', { name: 'Ship order' }));
+    await warehouse.page.keyboard.press('Enter');
+    await expect(job, 'the order is shipped').toContainText('shipped');
+  },
+);

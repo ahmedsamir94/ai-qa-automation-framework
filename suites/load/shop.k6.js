@@ -26,23 +26,30 @@ const send = (method, path, body, token) =>
 
 const signIn = (role) => send('POST', '/api/login', { name: `k6 ${role}`, role }).json('token');
 
-// Fresh data for every run: a product nobody else uses, with enough stock for all levels.
+// Fresh data for every run: 50 products nobody else uses, with enough stock for all levels.
 export function setup() {
-  const product = { name_en: 'k6 cup', name_ar: 'كوب', price: '25.00', stock: 10000000 };
-  const sku = send('POST', '/api/seller/products', product, signIn('seller')).json('sku');
-  send('POST', `/api/review/products/${sku}/approve`, {}, signIn('reviewer'));
-  return { sku };
+  const [seller, reviewer] = [signIn('seller'), signIn('reviewer')];
+  return Array.from({ length: 50 }, (_, number) => {
+    const name = `k6 cup number ${number} `;
+    const product = { name_en: name, name_ar: 'كوب', price: '25.00', stock: 10000000 };
+    const sku = send('POST', '/api/seller/products', product, seller).json('sku');
+    send('POST', `/api/review/products/${sku}/approve`, {}, reviewer);
+    return { sku, name };
+  });
 }
 
 let token;
 
-export default function (data) {
+export default function (products) {
+  const product = products[Math.floor(Math.random() * products.length)];
   token = token || signIn('customer');
-  const found = http.get(`${URL}/api/products?search=k6`, { tags: { name: '/api/products' } });
-  check(found, {
-    'the product is found': (answer) => answer.json().some((one) => one.sku === data.sku),
+  const found = http.get(`${URL}/api/products?search=${encodeURIComponent(product.name.trim())}`, {
+    tags: { name: '/api/products' },
   });
-  const cart = send('PUT', `/api/cart/lines/${data.sku}`, { quantity: 2 }, token);
+  check(found, {
+    'the product is found': (answer) => answer.json().some((one) => one.sku === product.sku),
+  });
+  const cart = send('PUT', `/api/cart/lines/${product.sku}`, { quantity: 2 }, token);
   check(cart, { 'the total is right': (answer) => answer.json('total') === '50.00' });
   const pay = { card: 'demo-card-ok', address: '12 Demo Street', request_key: `${__VU}-${__ITER}` };
   const order = send('POST', '/api/checkout', pay, token);

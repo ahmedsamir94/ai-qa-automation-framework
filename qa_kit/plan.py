@@ -14,12 +14,15 @@ from datetime import UTC, datetime
 
 from . import config, rules
 
+KINDS = {".py", ".js", ".json", ".md"}
+SKIP = {"node_modules", "test-results", "playwright-report"}
 TEXT = r"""(['"`])(.*?)\{}"""
 JS_TEST = re.compile(
     rf"^\s*test\(\s*{TEXT.format(1)}\s*,"
     rf"(?:\s*rule\(\s*'(?P<rule>[A-Z]+-\d+)'\s*,\s*(?:{TEXT.format(4)}|(?P<name>\w+))\s*,?\s*\))?",
     re.MULTILINE | re.DOTALL,
 )
+JS_COMMENT = re.compile(r"^\s*/\*.*?\*/", re.MULTILINE | re.DOTALL)
 JS_CONSTANT = re.compile(rf"^const (\w+) =\s*{TEXT.format(2)};", re.MULTILINE | re.DOTALL)
 
 
@@ -35,6 +38,7 @@ class Plan:
     rules: dict
     links: list
     unlinked: list  # tests that name no rule
+    source: str = ""  # fingerprint of the test code
     problems: list = field(default_factory=list)
 
     @property
@@ -47,8 +51,9 @@ class Plan:
 
     @property
     def fingerprint(self):
-        """Changes when a rule, a test or a quote changes."""
+        """Changes when a rule, a quote or any line of the test code changes."""
         content = [
+            self.source,
             [astuple(rule) for rule in self.rules.values()],
             sorted(astuple(link) for link in self.links),
         ]
@@ -73,7 +78,7 @@ def _python_tests(path, name):
 
 
 def _browser_tests(path, name):
-    code = path.read_text(encoding="utf-8")
+    code = JS_COMMENT.sub("", path.read_text(encoding="utf-8"))
     constants = {match[1]: match[3] for match in JS_CONSTANT.finditer(code)}
     for match in JS_TEST.finditer(code):
         test = f"{name}::{match[2]}"
@@ -91,9 +96,19 @@ def read(rules_file=config.RULES, suites=config.SUITES, target=config.TARGET):
             links.extend(found)
             if not found:
                 unlinked.append(test)
-    plan = Plan(rules.read(rules_file), links, unlinked)
+    plan = Plan(rules.read(rules_file), links, unlinked, _source(suites))
     plan.problems = _problems(plan, target)
     return plan
+
+
+def _source(suites):
+    """One fingerprint for every file that decides what the tests do."""
+    content = hashlib.sha256()
+    for path in sorted(suites.rglob("*")):
+        inside = path.relative_to(suites)
+        if path.suffix in KINDS and not SKIP & set(inside.parts):
+            content.update(inside.as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
+    return content.hexdigest()
 
 
 def _problems(plan, target):
@@ -112,8 +127,8 @@ def _problems(plan, target):
     return found
 
 
-def lock(plan, reviewer, build=config.BUILD):
-    """Freeze the plan under the name of the person who reviewed it."""
+def lock(plan, reviewer, cases, build=config.BUILD):
+    """Freeze the plan, the test code and the list of cases under the name of the person who reviewed them."""
     if plan.problems:
         raise ValueError("a plan with open problems can't be locked")
     if not reviewer.strip():
@@ -124,6 +139,7 @@ def lock(plan, reviewer, build=config.BUILD):
         "rules": len(plan.rules),
         "tests": len({link.test for link in plan.links}),
         "fingerprint": plan.fingerprint,
+        "cases": cases,
     }
     build.mkdir(parents=True, exist_ok=True)
     (build / "plan.json").write_text(json.dumps(kept, indent=2), encoding="utf-8")
@@ -133,6 +149,15 @@ def lock(plan, reviewer, build=config.BUILD):
 def locked(build=config.BUILD):
     path = build / "plan.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def lock_problems(current, lock):
+    """Why this plan is not the one a person reviewed."""
+    if lock is None:
+        return ["the plan was never locked by a reviewer"]
+    if lock["fingerprint"] != current.fingerprint:
+        return [f"the rules or the tests changed after {lock['reviewer']} locked the plan"]
+    return []
 
 
 def traceability(plan):

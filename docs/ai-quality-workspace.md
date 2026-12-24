@@ -6,14 +6,14 @@ The workspace itself isn't public. This page describes how it is designed, and t
 
 ## Four roles
 
-| Role | What it does | What it can't do |
+| Role | What it does | What it must not do |
 | --- | --- | --- |
 | Planner | turns requirements into rules and tests | run them, or approve its own plan |
 | Driver | runs the tests and keeps the evidence | edit a test |
 | Checkers | compare the results with the source of truth, several at a time | write to that source |
 | Judge | sets every verdict again from the evidence | change anything |
 
-The limits matter more than the prompts. An agent that can edit a test will sooner or later "fix" it so that it passes. An agent that has no tool for editing can't. You'll find the four in [`agents/`](../agents).
+The limits matter more than the prompts. An agent that can edit a test will sooner or later "fix" it so that it passes. The judge has no tool that can change anything. The driver and the checkers need a shell to do their work, so a prompt alone can't stop them, and the lock does it: it holds a fingerprint of every test file, and the result gate refuses a run with changed tests. You'll find the four in [`agents/`](../agents).
 
 ## The rules it follows
 

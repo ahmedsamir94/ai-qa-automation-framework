@@ -23,7 +23,7 @@ python -m pytest suites
 cd suites/web && npx playwright test
 ```
 
-Or run the whole cycle in one go: `python -m qa_kit cycle --reviewer "NAME"`, with the name of the person who approved the plan.
+Or run the whole cycle in one go with `python -m qa_kit cycle`. It stops when the plan isn't locked, or when a rule or a test changed since. Don't lock it yourself to get past that.
 
 For anything a script can't judge, follow `manual-tester`. Leave the environment as you found it: services back on, settings restored.
 

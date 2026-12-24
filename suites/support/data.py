@@ -23,7 +23,7 @@ class Data:
         self.seller, self.reviewer = Seller(shop, "Test seller"), Reviewer(shop, "Test reviewer")
         self.warehouse = Warehouse(shop, "Test picker")
 
-    def customer(self, name="Sara Test", phone="+966 50 000 0000"):
+    def customer(self, name="Sara Test", phone="+966 00 000 0000"):
         return Customer(self.shop, name, phone)
 
     def product(self, price="25.00", stock=50, name_en="Test cup", name_ar="كوب تجريبي", approved=True):

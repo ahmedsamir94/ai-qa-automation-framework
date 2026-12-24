@@ -22,29 +22,34 @@ flowchart TD
 | --- | --- | --- |
 | Write the rules | none | `rules/shop-rules.md` |
 | Check the plan | `python -m qa_kit plan` | a list of rules without a test and tests without a rule |
-| Lock the plan | `python -m qa_kit lock --reviewer NAME` | `build/plan.json` with the reviewer and a fingerprint |
-| Run the tests | `python -m pytest suites` and `npx playwright test` | one results file for each suite, in the same format |
+| Lock the plan | `python -m qa_kit lock --reviewer NAME` | `build/plan.json` with the reviewer, every test case and a fingerprint of the test code |
+| Run the tests | `python -m pytest suites`, then `npx playwright test` in `suites/web` | one results file for each suite, in the same format |
 | Check the results | `python -m qa_kit gate` | a list of results that can't be proved |
 | Report | `python -m qa_kit report` | `build/report.html` and a short summary |
 | Follow the defects | `python -m qa_kit defects` | `build/defects.json` with the history of each defect |
 
-`python -m qa_kit cycle --reviewer NAME` does all of it in that order.
+Once the plan is locked, `python -m qa_kit cycle` does the rest in that order. It never locks a plan itself. The judge in the diagram is the [result-judge](../skills/result-judge/SKILL.md) skill, used by a person or an agent between the run and the report. No script does that step.
 
 ## What the plan gate refuses
 
 - fewer than 99% of the rules have a test, or any P1 rule has none
 - a test that names no rule, or a rule that doesn't exist
 - a test that quotes old words of a rule
+- a test that runs without a link, or is in the code and never runs. The gate asks pytest and Playwright for their own lists
 
-The last one matters when a requirement changes. Someone edits one sentence in the rules file, and the gate lists every test that still checks the old one.
+The old words matter when a requirement changes. Someone edits one sentence in the rules file, and the gate lists every test that still checks the old one.
 
 ## What the result gate refuses
 
-- the plan was changed after it was locked, or nobody locked it
-- a test passed without comparing anything
+- nobody locked the plan, or a rule or any line of test code changed after that
+- a planned case has no result, down to the browser and the parameter
+- the suites tested different versions, or ran before the plan was locked
+- a test passed without comparing anything, or its two values differ
 - a result has no evidence, or the evidence was changed after the test
 - a failure doesn't say how to repeat it
-- a test was skipped or blocked, or a planned rule never ran
+- a test was skipped or blocked
+
+The gate is there for mistakes, shortcuts and forgotten runs. It can't stop somebody who sets out to forge a whole build folder.
 
 While I built this repository, the gate refused a run in which every test had passed. Two search tests, one for "saffron" and one for "SAFFRON", had saved their evidence under names that differ only in upper and lower case. A Mac treats those as one file, so the second had overwritten the first. There is now a test for that.
 
@@ -54,9 +59,11 @@ There are no retries. A test that passes the second time is a finding, and one o
 
 ## Testing the tests
 
-`python -m qa_kit faults` starts the shop 31 times, each time with one fault in it, and runs the tests. A fault counts as caught only when a test of the broken rule fails. [planted-faults.md](planted-faults.md) has the result.
+`python -m qa_kit faults` starts the shop 33 times, each time with one fault in it, and runs the tests. The tests first have to pass on the healthy shop. After that, a fault counts as caught only when a test of the broken rule fails. A test that couldn't start doesn't count. [planted-faults.md](planted-faults.md) has the result.
 
 The gates have their own tests in `qa_kit/tests`. They take good results, break one thing at a time, and check that the gate notices.
+
+To compare two runs, copy `build` before the second one, because a new cycle replaces the results: `python -m qa_kit drift build-before build`.
 
 ## Where AI helps, and what it doesn't decide
 

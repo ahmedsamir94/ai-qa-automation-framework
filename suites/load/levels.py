@@ -8,6 +8,7 @@ is one line per level and the breaking point: the first level that is too slow o
 
 import argparse
 import json
+import random
 import sys
 import threading
 import time
@@ -17,6 +18,7 @@ from ..support.data import Data
 from ..support.shop import Shop
 
 LEVELS = (1, 5, 10, 20, 40)
+PRODUCTS = 50  # with one product the test would mostly measure how that one is found again
 
 
 def percentile(values, share):
@@ -24,7 +26,7 @@ def percentile(values, share):
     return ordered[min(len(ordered) - 1, int(len(ordered) * share))]
 
 
-def run_level(url, sku, users, seconds):
+def run_level(url, skus, users, seconds):
     """Keep this many users busy for this long and measure every answer."""
     times, errors, lock = [], [], threading.Lock()
     people = [Data(Shop(url)).customer(f"Load user {number}") for number in range(users)]
@@ -32,8 +34,8 @@ def run_level(url, sku, users, seconds):
 
     def use_the_shop(person):
         actions = [
-            lambda: person.shop.call("GET", "/api/products?search=load", person),
-            lambda: person.put_in_cart(sku),
+            lambda: person.shop.call("GET", f"/api/products?search=Load cup {random.randrange(PRODUCTS)}", person),
+            lambda: person.put_in_cart(random.choice(skus)),
             person.cart,
             person.checkout,
         ]
@@ -77,11 +79,12 @@ def main():
     options.add_argument("--save", type=Path, help="also save the numbers as JSON")
     chosen = options.parse_args()
 
-    sku = Data(Shop(chosen.url)).product(name_en="Load test cup", stock=10_000_000)
+    data = Data(Shop(chosen.url))
+    skus = [data.product(name_en=f"Load cup {number}", stock=10_000_000) for number in range(PRODUCTS)]
     done = []
     print("users  requests  per second    p50 ms    p95 ms    p99 ms  errors")
     for users in LEVELS:
-        one = run_level(chosen.url, sku, users, chosen.seconds)
+        one = run_level(chosen.url, skus, users, chosen.seconds)
         done.append(one)
         print(
             f"{one['users']:5}  {one['requests']:8}  {one['per_second']:10}"

@@ -1,6 +1,8 @@
 """The parts that work on finished runs: defects, run-to-run comparison and the report."""
 
-from qa_kit import defects, drift, report, results
+import pytest
+
+from qa_kit import defects, drift, evidence, faults, report, results
 from qa_kit.rules import Rule
 
 RULES = {"CRT-01": Rule("CRT-01", "The total is right.", "Cart", "P1")}
@@ -80,3 +82,24 @@ def test_the_summary_counts_only_the_rules_that_ran(tmp_path):
     results.save("python", [row("PASS")], tmp_path)
     two = RULES | {"CRT-02": Rule("CRT-02", "The cart keeps ten lines.", "Cart", "P2")}
     assert "2 rules, 50% of them tested, 1 tests." in report.summary(two, tmp_path)
+
+
+def test_a_defect_keeps_the_evidence_of_its_failure(tmp_path):
+    for verdict, total in [("FAIL", 4), ("PASS", 5)]:
+        kept = row(verdict) | {"evidence": [evidence.keep(tmp_path, "total.json", {"total": total})]}
+        results.save("python", [kept], tmp_path)
+        [defect] = defects.update(RULES, tmp_path)
+    assert defect["status"] == "closed"
+    assert '"total": 4' in (tmp_path / defect["evidence"][0]).read_text()
+
+
+def test_a_missing_run_is_not_a_run_without_changes(tmp_path):
+    with pytest.raises(SystemExit, match="nothing to compare"):
+        drift.load(tmp_path / "no-such-run")
+
+
+def test_only_a_failure_of_a_healthy_test_catches_a_fault():
+    healthy = {"test_total"}
+    assert faults.judge("CRT-01", [row("FAIL")], healthy) == (True, ["CRT-01"])
+    assert faults.judge("CRT-01", [row("BLOCKED")], healthy) == (False, [])
+    assert faults.judge("CRT-01", [row("FAIL", "already_red")], healthy) == (False, [])

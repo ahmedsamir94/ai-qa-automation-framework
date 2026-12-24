@@ -50,6 +50,23 @@ def test_cancelled_order_gives_its_stock_back(data, ledger, check):
     check("stock after the second cancel", ledger.stock(sku), {"free": 5, "reserved": 0})
 
 
+@pytest.mark.parametrize("attempt", range(1, 6))
+@rule("STK-03", "Cancelling an order puts its stock back.")
+def test_two_cancels_at_the_same_moment_give_the_stock_back_once(data, ledger, check, attempt):
+    sku, sara = data.product(stock=5), data.customer()
+    order, together = sara.buy(sku), Barrier(4)
+
+    def cancel(_):
+        together.wait()
+        return sara.cancel(order).status
+
+    with ThreadPoolExecutor(4) as pool:
+        answers = sorted(pool.map(cancel, range(4)))
+    check.used(product=sku, stock=5, order=order, attempt=attempt)
+    check("answers", answers, [200, 409, 409, 409])
+    check("stock", ledger.stock(sku), {"free": 5, "reserved": 0})
+
+
 @rule("STK-04", "An order with one line out of stock is refused as a whole, and nothing stays reserved.")
 def test_one_short_line_refuses_the_whole_order(data, ledger, check):
     plenty, scarce, sara = data.product(stock=5), data.product(stock=1), data.customer()

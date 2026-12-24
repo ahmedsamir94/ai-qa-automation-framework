@@ -58,7 +58,8 @@ jobs:
       - run: pip install -r requirements.txt
       - run: npm ci && npx playwright install --with-deps chromium firefox webkit
         working-directory: suites/web
-      - run: python -m qa_kit cycle --reviewer "demo run"
+      - run: python -m qa_kit lock --reviewer "demo run"
+      - run: python -m qa_kit cycle
       - name: Show the summary on the run page
         if: always()
         run: cat build/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -71,6 +72,7 @@ jobs:
             build/summary.md
             build/plan.json
             build/defects.json
+            build/defects
             build/results
             build/evidence
 

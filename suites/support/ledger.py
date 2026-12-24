@@ -15,8 +15,7 @@ class Ledger:
         self.folder = Path(folder)
 
     def ask(self, system, sql, *values):
-        with closing(sqlite3.connect(self.folder / f"{system}.db")) as db:
-            db.execute("PRAGMA query_only = ON")
+        with closing(sqlite3.connect(f"{(self.folder / system).as_uri()}.db?mode=ro", uri=True)) as db:
             return db.execute(sql, values).fetchall()
 
     def stock(self, sku):

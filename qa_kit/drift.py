@@ -4,6 +4,16 @@ A verdict that changes with no change in the product means that the test, the da
 can't be trusted yet.
 """
 
+from . import results
+
+
+def load(folder):
+    """The rows of a saved run. A folder without results is a mistake, not an empty run."""
+    rows = results.rows(folder)
+    if not rows:
+        raise SystemExit(f"There are no results in {folder}, so there is nothing to compare.")
+    return rows
+
 
 def compare(first, second):
     """Verdicts that are the same, and the list of the ones that are not."""

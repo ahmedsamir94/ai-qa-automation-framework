@@ -7,7 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import config, defects, drift, faults, gate, plan, report, results
+from demo_shop.faults import FAULTS
+
+from . import config, defects, drift, faults, gate, listing, plan, report
 
 DOCS = config.ROOT / "docs"
 
@@ -27,12 +29,17 @@ def do_plan(options):
     print(f"Tests                 {len({link.test for link in current.links}) + len(current.unlinked)}")
     if options.write:
         (DOCS / "traceability.md").write_text(plan.traceability(current), encoding="utf-8")
+    current.problems += listing.problems(current, listing.every_case())
     return show("Plan gate", current.problems)
 
 
 def do_lock(options):
-    kept = plan.lock(plan.read(), options.reviewer)
-    print(f"Plan locked by {kept['reviewer']}: {kept['rules']} rules, {kept['tests']} tests")
+    current, cases = plan.read(), listing.every_case()
+    current.problems += listing.problems(current, cases)
+    if current.problems:
+        return show("Plan gate", current.problems)
+    kept = plan.lock(current, options.reviewer, cases)
+    print(f"Plan locked by {kept['reviewer']}: {kept['rules']} rules, {kept['tests']} tests, {len(cases)} cases")
     return 0
 
 
@@ -61,12 +68,15 @@ def do_defects(options):
 
 
 def do_drift(options):
-    same, changed = drift.compare(results.rows(options.first), results.rows(options.second))
+    same, changed = drift.compare(drift.load(options.first), drift.load(options.second))
     print(f"{same} of {same + len(changed)} verdicts are the same")
     return show("Drift check", [f"{test}: {before}, then {after}" for test, before, after in changed])
 
 
 def do_faults(options):
+    if unknown := set(options.names) - set(FAULTS):
+        print(f"No such fault: {', '.join(sorted(unknown))}. They are listed in demo_shop/faults.py")
+        return 2
     outcomes = faults.run(options.names, options.jobs)
     config.BUILD.mkdir(parents=True, exist_ok=True)
     for folder in [config.BUILD, *([DOCS] if options.write else [])]:
@@ -79,21 +89,22 @@ def do_faults(options):
 
 
 def do_cycle(options):
-    """The whole cycle. It stops at the first gate that fails."""
-    for old in ("results", "evidence"):
-        shutil.rmtree(config.BUILD / old, ignore_errors=True)
+    """The whole cycle for a plan that a person has locked. It stops at the first gate that fails."""
     if do_plan(argparse.Namespace(write=False)):
         return 1
-    do_lock(options)
+    if show("Plan lock", plan.lock_problems(plan.read(), plan.locked())):
+        print("Review the plan, then run: python -m qa_kit lock --reviewer NAME")
+        return 1
+    for old in ("results", "evidence"):
+        shutil.rmtree(config.BUILD / old, ignore_errors=True)
     # A failed test does not stop the cycle: the gate and the report still have to describe it.
-    subprocess.run([sys.executable, "-m", "pytest", "suites", "-q"], cwd=config.ROOT, check=False)
-    if not options.skip_web:
-        env = os.environ | {"PYTHON": sys.executable}
-        subprocess.run(["npx", "playwright", "test"], cwd=config.SUITES / "web", env=env, check=False)
+    env = os.environ | {"PYTHON": sys.executable}
+    python = subprocess.run([sys.executable, "-m", "pytest", "suites", "-q"], cwd=config.ROOT, check=False)
+    web = subprocess.run(["npx", "playwright", "test"], cwd=config.SUITES / "web", env=env, check=False)
     refused = do_gate(options)
     do_report(options)
     do_defects(options)
-    return refused or any(row["verdict"] == "FAIL" for row in results.rows())
+    return 1 if refused or python.returncode or web.returncode else 0
 
 
 def main():
@@ -105,9 +116,7 @@ def main():
         added.set_defaults(action=action)
         return added
 
-    added = command("cycle", do_cycle, "run everything: plan gate, lock, all tests, result gate, report, defects")
-    added.add_argument("--reviewer", required=True, help="who reviewed the plan")
-    added.add_argument("--skip-web", action="store_true", help="leave the browser tests out of the run")
+    command("cycle", do_cycle, "run a locked plan: all tests, result gate, report, defects")
     added = command("plan", do_plan, "check that every rule has a test and every test has a rule")
     added.add_argument("--write", action="store_true", help="also write docs/traceability.md")
     command("lock", do_lock, "freeze the plan after a person reviewed it").add_argument("--reviewer", required=True)

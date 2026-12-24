@@ -21,7 +21,7 @@ class Check:
 
     def __call__(self, what, actual, expected):
         ok = actual == expected
-        self.checks.append({"what": what, "expected": str(expected), "actual": str(actual), "ok": ok})
+        self.checks.append({"what": what, "expected": _text(expected), "actual": _text(actual), "ok": ok})
         assert ok, f"{what}: expected {expected!r}, got {actual!r}"
 
     def used(self, **data):
@@ -32,6 +32,10 @@ class Check:
         """Note a step and what came back, for the list of steps and the evidence file."""
         self.steps.append(step)
         self.seen.append({"step": step} | content)
+
+
+def _text(value):
+    return str(dict(sorted(value.items()))) if isinstance(value, dict) else str(value)
 
 
 @pytest.fixture
@@ -64,7 +68,7 @@ def _row(item, phases):
         problem = problem.message.splitlines()[0] if problem else str(broken.longrepr)[:300]
         problem = problem.removeprefix("AssertionError: ")
     elif skipped := next((phase for phase in phases.values() if phase.skipped), None):
-        verdict, problem = "SKIPPED", str(skipped.longrepr[-1])
+        verdict, problem = "SKIPPED", _reason(skipped)
     else:
         verdict, problem = "PASS", ""
     kept = []
@@ -84,6 +88,12 @@ def _row(item, phases):
         "problem": problem,
         "seconds": round(sum(phase.duration for phase in phases.values()), 3),
     }
+
+
+def _reason(skipped):
+    if hasattr(skipped, "wasxfail"):
+        return f"expected to fail: {skipped.wasxfail or 'no reason given'}"
+    return str(skipped.longrepr[-1])
 
 
 def pytest_sessionfinish(session):

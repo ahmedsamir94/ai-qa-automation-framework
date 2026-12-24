@@ -9,6 +9,7 @@ from qa_kit import evidence, gate, results
 from qa_kit.rules import Rule
 
 RULE = Rule("CRT-01", "The total is right.", "Cart", "P1")
+LOCKED = "2026-01-01T00:00:00+00:00"
 PLAN = SimpleNamespace(rules={"CRT-01": RULE}, tested={"CRT-01"}, fingerprint="the plan")
 
 
@@ -16,7 +17,7 @@ PLAN = SimpleNamespace(rules={"CRT-01": RULE}, tested={"CRT-01"}, fingerprint="t
 def run(tmp_path):
     """Saves one good result, after a change that plants a mistake, and returns what the gate says."""
 
-    def judge(change=lambda row: None, fingerprint="the plan", after=lambda build: None):
+    def judge(change=lambda row: None, fingerprint="the plan", after=lambda build: None, cases=("test_total",)):
         row = {
             "id": "test_total",
             "title": "Total",
@@ -32,7 +33,8 @@ def run(tmp_path):
         change(row)
         results.save("python", [row], tmp_path)
         if fingerprint:
-            (tmp_path / "plan.json").write_text(json.dumps({"fingerprint": fingerprint, "reviewer": "Mona"}))
+            lock = {"fingerprint": fingerprint, "reviewer": "Mona", "locked_at": LOCKED, "cases": list(cases)}
+            (tmp_path / "plan.json").write_text(json.dumps(lock))
         after(tmp_path)
         return gate.problems(PLAN, tmp_path)
 
@@ -98,11 +100,41 @@ def test_a_plan_nobody_reviewed_is_refused(run):
 
 
 def test_a_plan_changed_after_the_review_is_refused(run):
-    assert run(fingerprint="an older plan") == ["the plan changed after Mona locked it"]
+    assert run(fingerprint="an older plan") == ["the rules or the tests changed after Mona locked the plan"]
 
 
-def test_a_planned_rule_that_never_ran_is_refused(run):
-    assert "CRT-01 was planned but never ran" in run(lambda row: row.update(rules=[]))
+def test_a_planned_case_that_never_ran_is_refused(run):
+    assert run(cases=["test_total", "test_total[phone]"]) == ["test_total[phone] was planned but never ran"]
+
+
+def test_a_case_outside_the_plan_is_refused(run):
+    assert "test_total is not in the locked plan" in run(cases=[])
+
+
+def test_a_value_changed_behind_a_green_mark_is_refused(run):
+    def change_it(row):
+        row["checks"][0]["actual"] = "999"
+
+    assert run(change_it) == ["test_total: total: marked as right, but 999 is not 5"]
+
+
+def test_results_from_before_the_lock_are_refused(run):
+    def change_it(build):
+        path = build / "results" / "python.json"
+        saved = json.loads(path.read_text()) | {"finished": "2020-01-01T00:00:00+00:00"}
+        path.write_text(json.dumps(saved))
+
+    assert run(after=change_it) == ["python: ran before the plan was locked"]
+
+
+def test_suites_of_different_versions_are_refused(run):
+    def change_it(build):
+        saved = json.loads((build / "results" / "python.json").read_text())
+        saved |= {"suite": "web", "version": "old", "rows": [], "counts": {}}
+        (build / "results" / "web.json").write_text(json.dumps(saved))
+
+    [problem] = run(after=change_it)
+    assert problem.startswith("the suites tested different versions")
 
 
 def test_no_results_at_all_is_refused(tmp_path):

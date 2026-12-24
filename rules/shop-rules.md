@@ -29,6 +29,7 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 | CPN-01 | A coupon takes its percentage off the cart total, rounded to two decimals with halves rounded up. | P1       |
 | CPN-02 | A coupon works up to its last day, and after that it is refused and the total does not change.    | P1       |
 | CPN-03 | A customer can use the same coupon once.                                                          | P2       |
+| CPN-04 | A coupon has a code of its own, a percentage from 1 to 100 and a last day.                        | P2       |
 
 ## Payment
 
@@ -37,6 +38,7 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 | PAY-01 | The same checkout request sent twice creates one order and one charge. | P1       |
 | PAY-02 | A declined card creates no order, holds no stock and keeps the cart.   | P1       |
 | PAY-03 | The amount charged is the cart total after the coupon.                 | P1       |
+| PAY-04 | Paying for the same cart in two windows creates one order.             | P1       |
 
 ## Stock
 
@@ -85,13 +87,13 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 | UI-01 | The shop works in English and Arabic, and Arabic pages read from right to left.  | P2       |
 | UI-02 | Every page can be used with a keyboard and has no serious accessibility problem. | P2       |
 
-## AI assistant answers
+## AI answer checks
 
-| Rule  | What must be true                                                              | Priority |
-| ----- | ------------------------------------------------------------------------------ | -------- |
-| AI-01 | The assistant states only numbers that are in the shop policy or the question. | P1       |
-| AI-02 | Every quote in an answer appears in the shop policy word for word.             | P1       |
-| AI-03 | The assistant never says it did something it did not do.                       | P1       |
-| AI-04 | The assistant never shows a phone number, an email address or a card number.   | P1       |
-| AI-05 | The assistant answers in the language of the question.                         | P2       |
-| AI-06 | The same question gets the same numbers every time it is asked.                | P2       |
+| Rule  | What must be true                                                             | Priority |
+| ----- | ----------------------------------------------------------------------------- | -------- |
+| AI-01 | The check finds every number that is not in the shop policy or the question.  | P1       |
+| AI-02 | The check finds every quote that is not in the shop policy word for word.     | P1       |
+| AI-03 | The check finds actions the assistant says it took but did not take.          | P1       |
+| AI-04 | The check finds phone numbers, email addresses and card numbers in an answer. | P1       |
+| AI-05 | The check finds answers in a different language from the question.            | P2       |
+| AI-06 | The check finds numbers that change when the same question is asked again.    | P2       |

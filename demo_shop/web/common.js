@@ -9,7 +9,7 @@ export async function api(method, address, body, role = 'customer') {
     body: body ? JSON.stringify(body) : undefined,
   });
   const content = await answer.json();
-  if (!answer.ok) throw new Error(content.message);
+  if (!answer.ok) throw Object.assign(new Error(content.message), { code: content.error });
   return content;
 }
 
@@ -31,11 +31,11 @@ export function say(text, bad = false) {
 }
 
 // Run an action and show its message, or the reason it was refused.
-export async function attempt(action) {
+export async function attempt(action, explain = (problem) => problem.message) {
   try {
     say((await action()) ?? '');
   } catch (problem) {
-    say(problem.message, true);
+    say(explain(problem), true);
   }
 }
 

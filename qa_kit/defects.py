@@ -1,6 +1,7 @@
 """The defect loop: opened by a failure, closed only by a passing retest, reopened if it comes back."""
 
 import json
+import shutil
 
 from . import config, results
 
@@ -16,10 +17,11 @@ def update(known, build=config.BUILD):
         for row in suite["rows"]:
             defect, seen = by_test.get(row["id"]), f"version {suite['version']}, {suite['finished']}"
             if row["verdict"] == "FAIL" and defect is None:
-                defects.append(_open(row, known, len(defects) + 1, seen))
+                defects.append(_open(row, known, len(defects) + 1, seen, build))
             elif row["verdict"] == "FAIL" and defect["status"] == "closed":
                 defect["status"] = "open"
                 defect["history"].append(f"reopened, failed again on {seen}")
+                defect["evidence"] += _keep(defect["id"], row, len(defect["history"]), build)
             elif row["verdict"] == "PASS" and defect and defect["status"] == "open":
                 defect["status"] = "closed"
                 defect["history"].append(f"closed, retest passed on {seen}")
@@ -28,7 +30,18 @@ def update(known, build=config.BUILD):
     return defects
 
 
-def _open(row, known, number, seen):
+def _keep(defect_id, row, step, build):
+    """Copy the evidence of a failure, because the next run replaces the original."""
+    folder = build / "defects" / defect_id
+    folder.mkdir(parents=True, exist_ok=True)
+    kept = []
+    for entry in row["evidence"]:
+        name = entry["file"].rpartition("/")[2]
+        kept.append(shutil.copy(build / entry["file"], folder / f"{step}-{name}").relative_to(build).as_posix())
+    return kept
+
+
+def _open(row, known, number, seen, build):
     rule = known[row["rules"][0]["id"]]
     failed = next((check for check in row["checks"] if not check["ok"]), None)
     return {
@@ -41,7 +54,7 @@ def _open(row, known, number, seen):
         "actual": f"{failed['what']}: {failed['actual']}" if failed else row["problem"],
         "steps": row["steps"],
         "data": row["data"],
-        "evidence": [entry["file"] for entry in row["evidence"]],
+        "evidence": _keep(f"DEF-{number:03}", row, 1, build),
         "test": row["id"],
         "history": [f"opened, failed on {seen}"],
     }

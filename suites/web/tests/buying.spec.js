@@ -130,3 +130,26 @@ test(
     await expect(shop.payButton, 'the customer can try again').toBeEnabled();
   },
 );
+
+test(
+  'the cart says why a discount is gone during an outage',
+  rule('RES-02', 'When coupons are down, the customer can still buy at the full price.'),
+  async ({ data, page, shop }) => {
+    const cup = await data.product({ price: '50.00' });
+    const coupon = await data.coupon(20);
+    const words = 'Coupons are not available right now. You can still buy at the full price.';
+    await shop.open();
+    await shop.add(cup.name_en);
+    await shop.useCoupon(coupon);
+    await expect(shop.value(shop.cart, 'Total'), 'the coupon works').toHaveText('40.00 SAR');
+    // The API's answer during an outage, for this browser only. suites/outages checks the real one.
+    await page.route('**/api/cart', async (route) => {
+      const cart = await (await route.fetch()).json();
+      const down = { discount: '0.00', total: '50.00', notice: words, notice_code: 'coupons_down' };
+      await route.fulfill({ json: { ...cart, ...down } });
+    });
+    await page.reload();
+    await expect(shop.value(shop.cart, 'Total'), 'the full price is shown').toHaveText('50.00 SAR');
+    await expect(shop.cart.getByText(words), 'the cart says why').toBeVisible();
+  },
+);

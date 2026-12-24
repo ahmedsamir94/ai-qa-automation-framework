@@ -18,6 +18,7 @@ from collections import defaultdict
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
+from functools import wraps
 from pathlib import Path
 
 from .faults import FAULTS
@@ -79,6 +80,18 @@ def new_id(prefix):
     return f"{prefix}-{uuid.uuid4().hex[:10].upper()}"
 
 
+def one_at_a_time(action):
+    """Changes to one order wait for each other: two cancels, or a cancel while it ships."""
+
+    @wraps(action)
+    def wait_for_turn(self, *given):
+        order_id = next(value for value in given if isinstance(value, str))
+        with self._lock_for("order", order_id):
+            return action(self, *given)
+
+    return wait_for_turn
+
+
 class Company:
     def __init__(self, folder, fault=None):
         if fault and fault not in FAULTS:
@@ -86,6 +99,7 @@ class Company:
         self.folder = Path(folder)
         self.fault = fault
         self.down = set()
+        self.today = date.today  # a test can move the shop to another day
         self._locks = defaultdict(threading.Lock)
         self._locks_guard = threading.Lock()
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -157,8 +171,18 @@ class Company:
         return {"sku": sku, "price": to_text(to_halalas(price))}
 
     def add_coupon(self, code, percent, last_day):
-        with self.db("shop") as db:
-            db.execute("INSERT INTO coupons VALUES(?, ?, ?)", (code, percent, last_day))
+        most = 150 if self.fault == "coupon-over-100" else 100
+        if not code or type(percent) is not int or not 1 <= percent <= most:
+            raise Refused(400, "bad_coupon", "Enter a code and a whole percentage from 1 to 100.")
+        try:
+            date.fromisoformat(last_day)
+        except (TypeError, ValueError):
+            raise Refused(400, "bad_date", "Enter the last day as a date, like 2026-12-31.") from None
+        try:
+            with self.db("shop") as db:
+                db.execute("INSERT INTO coupons VALUES(?, ?, ?)", (code, percent, last_day))
+        except sqlite3.IntegrityError:
+            raise Refused(409, "coupon_exists", "There is already a coupon with this code.") from None
         return {"code": code, "percent": percent, "last_day": last_day}
 
     def _price(self, product):
@@ -218,7 +242,7 @@ class Company:
             coupon = db.execute("SELECT * FROM coupons WHERE code = ?", (code,)).fetchone()
             if coupon is None:
                 raise Refused(404, "no_such_coupon", "We don't know this coupon. Check the spelling.")
-            if date.today().isoformat() > coupon["last_day"] and self.fault != "expired-coupon":
+            if self._expired(coupon):
                 raise Refused(409, "coupon_expired", "This coupon has expired.")
             used = db.execute(
                 "SELECT 1 FROM coupon_uses WHERE code = ? AND customer = ?", (code, customer["id"])
@@ -227,6 +251,9 @@ class Company:
                 raise Refused(409, "coupon_used", "You have already used this coupon.")
             db.execute("INSERT OR REPLACE INTO cart_coupons VALUES(?, ?)", (customer["id"], code))
         return self.cart(customer)
+
+    def _expired(self, coupon):
+        return self.today().isoformat() > coupon["last_day"] and self.fault != "expired-coupon"
 
     def cart(self, customer):
         with self.db("shop") as db:
@@ -253,11 +280,14 @@ class Company:
                     "total": to_text(price * row["quantity"]),
                 }
             )
-        discount, notice = 0, ""
+        discount, notice, reason = 0, "", ""
         if coupon and "coupons" in self.down:
+            reason = "coupons_down"
             notice = "Coupons are not available right now. You can still buy at the full price."
             if self.fault == "coupon-outage-blocks":
                 raise Refused(503, "cart_down", "Something went wrong.")
+        elif coupon and self._expired(coupon):
+            reason, notice = "coupon_expired", "This coupon has expired."
         elif coupon:
             rounding = ROUND_DOWN if self.fault == "coupon-rounds-down" else ROUND_HALF_UP
             exact = Decimal(subtotal) * coupon["percent"] / 100
@@ -270,6 +300,7 @@ class Company:
             "total": to_text(subtotal - discount),
             "currency": CURRENCY,
             "notice": notice,
+            "notice_code": reason,
         }
 
     # Checkout
@@ -282,11 +313,13 @@ class Company:
         """Turn the cart into a paid order.
 
         The app sends the same request key when it repeats a request, for example after a lost
-        connection. The lock makes the repeat wait for the first one instead of racing it.
+        connection. One customer's checkouts wait for each other, so neither a repeat nor a second
+        window can pay for the same cart again.
         """
         if not request_key:
             raise Refused(400, "no_request_key", "The request has no key, so it can't be repeated safely.")
-        with self._lock_for(customer["id"], request_key):
+        lock = (customer["id"], request_key) if self.fault == "two-windows" else (customer["id"],)
+        with self._lock_for(*lock):
             with self.db("orders") as db:
                 earlier = db.execute(
                     "SELECT id, total FROM orders WHERE customer = ? AND request_key = ?",
@@ -302,6 +335,14 @@ class Company:
         cart = self.cart(customer)
         if not cart["lines"]:
             raise Refused(409, "empty_cart", "Your cart is empty.")
+        if cart["notice_code"] == "coupon_expired":
+            # The customer agreed to a lower total, so show the new one before taking any money.
+            with self.db("shop") as db:
+                db.execute("DELETE FROM cart_coupons WHERE customer = ?", (customer["id"],))
+            message = "Your coupon has expired, so the total has changed. Please check it and pay again."
+            raise Refused(409, "total_changed", message)
+        if self.fault == "two-windows":
+            time.sleep(0.05)
         if not address:
             raise Refused(400, "no_address", "Enter the delivery address.")
         if "payment" in self.down and self.fault != "order-without-payment":
@@ -418,6 +459,7 @@ class Company:
             "currency": CURRENCY,
         }
 
+    @one_at_a_time
     def cancel(self, customer, order_id):
         order = self.order(customer, order_id)
         status = self._job(order_id)["status"]
@@ -449,6 +491,7 @@ class Company:
             ids = [r["order_id"] for r in db.execute("SELECT order_id FROM jobs ORDER BY rowid DESC LIMIT 20")]
         return [self._job(order_id) for order_id in ids]
 
+    @one_at_a_time
     def pick(self, order_id, sku):
         if self._job(order_id)["status"] != "placed":
             raise Refused(409, "not_open", "This order is not waiting to be picked.")
@@ -460,6 +503,7 @@ class Company:
             self._set_status(order_id, "picked")
         return self._job(order_id)
 
+    @one_at_a_time
     def ship(self, order_id):
         job = self._job(order_id)
         if job["status"] not in ("placed", "picked"):
@@ -472,6 +516,7 @@ class Company:
         self._set_status(order_id, "shipped")
         return self._job(order_id)
 
+    @one_at_a_time
     def deliver(self, order_id):
         if self._job(order_id)["status"] != "shipped":
             raise Refused(409, "not_shipped", "Only a shipped order can be delivered.")

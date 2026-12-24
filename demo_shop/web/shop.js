@@ -1,4 +1,4 @@
-import { $, api, attempt, element } from './common.js';
+import { $, api, attempt as run, element } from './common.js';
 
 const WORDS = {
   en: {
@@ -78,6 +78,24 @@ const WORDS = {
       delivered: 'تم التوصيل',
       cancelled: 'ملغي',
     },
+    // The API explains problems in English and gives each one a code.
+    problems: {
+      sold_out: 'عذرا، الكمية المتوفرة لا تكفي.',
+      bad_quantity: 'اختر عددا صحيحا من 1 إلى 10.',
+      no_such_product: 'لم نجد هذا المنتج.',
+      coupons_down: 'الكوبونات غير متاحة الآن. يمكنك الشراء بالسعر الكامل.',
+      no_such_coupon: 'لا نعرف هذا الكوبون. تأكد من كتابته.',
+      coupon_expired: 'انتهت صلاحية هذا الكوبون.',
+      coupon_used: 'لقد استخدمت هذا الكوبون من قبل.',
+      total_changed: 'انتهت صلاحية الكوبون وتغير الإجمالي. راجعه ثم ادفع مرة أخرى.',
+      empty_cart: 'سلتك فارغة.',
+      no_address: 'اكتب عنوان التوصيل.',
+      payment_down: 'الدفع غير متاح الآن. سلتك محفوظة، حاول مرة أخرى بعد دقائق.',
+      card_declined: 'تم رفض البطاقة. جرب بطاقة أخرى.',
+      no_such_order: 'لم نجد هذا الطلب.',
+      already_cancelled: 'هذا الطلب ملغي بالفعل.',
+      already_shipped: 'تم شحن هذا الطلب، لذلك لا يمكن إلغاؤه.',
+    },
   },
 };
 
@@ -88,6 +106,8 @@ let order = null;
 const words = () => WORDS[language];
 const nameOf = (item) => item[`name_${language}`];
 const sar = (amount) => `${amount} SAR`;
+const inLanguage = (code, english) => words().problems?.[code] ?? english;
+const attempt = (action) => run(action, (problem) => inLanguage(problem.code, problem.message));
 
 function translate() {
   document.documentElement.lang = language;
@@ -170,6 +190,8 @@ function showCart(cart) {
       return item;
     }),
   );
+  $('notice').hidden = !cart.notice;
+  $('notice').textContent = inLanguage(cart.notice_code, cart.notice);
   $('subtotal').textContent = sar(cart.subtotal);
   $('discount').textContent = sar(cart.discount);
   $('total').textContent = sar(cart.total);
@@ -217,6 +239,9 @@ $('checkout').addEventListener('submit', (event) => {
         request_key: requestKey,
       });
       requestKey = crypto.randomUUID();
+    } catch (problem) {
+      showCart(await api('GET', '/api/cart'));
+      throw problem;
     } finally {
       $('pay').disabled = false;
     }

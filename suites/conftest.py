@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 import pytest
 
@@ -30,6 +31,14 @@ def data(shop):
 @pytest.fixture
 def ledger(server):
     return Ledger(server.company.folder)
+
+
+@pytest.fixture
+def move_to(server):
+    """Moves the shop to another day during a test: 1 is tomorrow."""
+    real = server.company.today
+    yield lambda days: setattr(server.company, "today", lambda: real() + timedelta(days=days))
+    server.company.today = real
 
 
 @pytest.fixture

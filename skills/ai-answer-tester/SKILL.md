@@ -20,10 +20,10 @@ For each question, write down what a correct answer has to say and what it must 
 ## 2. Let scripts decide what scripts can
 
 ```
-python -m suites.ai_answers my-answers.json --policy my-policy.md
+python -m suites.ai_answers my-answers.json --policy my-policy.md --save runs/before
 ```
 
-It finds numbers that are not in the policy, quotes that don't match it word for word, actions the assistant claims without a tool call to prove them, personal data, and answers in the wrong language. The verdict is the same every time, and it takes a second.
+It finds numbers that are not in the policy, quotes that don't match it word for word, actions the assistant claims without a tool call to prove them, personal data, and answers in the wrong language. The verdict is the same every time, and it takes a second. It reads numbers in digits only and knows the common ways to claim an action, not all of them, so read a sample of the clean answers yourself.
 
 ## 3. Let people decide the rest
 
@@ -41,7 +41,7 @@ Use it as one more opinion. Compare it first with answers that people have alrea
 
 ## 5. After every change
 
-Run the whole sample again, and compare it with the last run: `python -m qa_kit drift OLD NEW`. A new prompt that fixes one answer often breaks two others.
+Run the whole sample again with `--save runs/after`, and compare: `python -m qa_kit drift runs/before runs/after`. A new prompt that fixes one answer often breaks two others.
 
 ## 6. Decide
 
