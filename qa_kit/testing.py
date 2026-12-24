@@ -20,7 +20,8 @@ class Check:
         self.checks, self.data, self.steps, self.seen = [], {}, [], []
 
     def __call__(self, what, actual, expected):
-        ok = actual == expected
+        # 1 and True are equal in Python, but not the same answer in a report.
+        ok = actual == expected and _text(actual) == _text(expected)
         self.checks.append({"what": what, "expected": _text(expected), "actual": _text(actual), "ok": ok})
         assert ok, f"{what}: expected {expected!r}, got {actual!r}"
 
@@ -35,7 +36,13 @@ class Check:
 
 
 def _text(value):
-    return str(dict(sorted(value.items()))) if isinstance(value, dict) else str(value)
+    return str(_in_order(value))
+
+
+def _in_order(value):
+    if isinstance(value, dict):
+        return {key: _in_order(value[key]) for key in sorted(value, key=str)}
+    return [_in_order(one) for one in value] if isinstance(value, list) else value
 
 
 @pytest.fixture

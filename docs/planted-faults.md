@@ -2,7 +2,7 @@
 
 Written by `python -m qa_kit faults --write`.
 
-33 of 33 faults were caught by the test linked to the broken rule.
+34 of 34 faults were caught by the test linked to the broken rule.
 
 | Fault | Broken rule | Caught | Rules whose tests failed |
 | --- | --- | --- | --- |
@@ -38,4 +38,5 @@ Written by `python -m qa_kit faults --write`.
 | The purchase event carries the customer's phone number. | EVT-02 | yes | EVT-02 |
 | Arabic pages read from left to right. | UI-01 | yes | UI-01 |
 | The product list forgets the quantity the customer typed. | CRT-04 | yes | CRT-04 |
+| A customer with an old sign-in is stuck. | RES-04 | yes | RES-04 |
 | The pay button can't be reached with the keyboard. | UI-02 | yes | UI-02 |

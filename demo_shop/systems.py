@@ -175,7 +175,7 @@ class Company:
         if not code or type(percent) is not int or not 1 <= percent <= most:
             raise Refused(400, "bad_coupon", "Enter a code and a whole percentage from 1 to 100.")
         try:
-            date.fromisoformat(last_day)
+            last_day = date.fromisoformat(last_day).isoformat()  # 20261231 is a date too
         except (TypeError, ValueError):
             raise Refused(400, "bad_date", "Enter the last day as a date, like 2026-12-31.") from None
         try:

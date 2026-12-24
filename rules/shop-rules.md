@@ -72,6 +72,7 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 | RES-01 | When payment is down, checkout says so in plain words, creates no order and keeps the cart. | P1       |
 | RES-02 | When coupons are down, the customer can still buy at the full price.                        | P2       |
 | RES-03 | When events are down, the purchase still completes.                                         | P2       |
+| RES-04 | A customer whose sign-in the shop no longer knows is signed in again and can still buy.     | P2       |
 
 ## Analytics events
 
@@ -89,11 +90,11 @@ P1 rules protect money, stock, personal data or access. P2 rules are the rest.
 
 ## AI answer checks
 
-| Rule  | What must be true                                                             | Priority |
-| ----- | ----------------------------------------------------------------------------- | -------- |
-| AI-01 | The check finds every number that is not in the shop policy or the question.  | P1       |
-| AI-02 | The check finds every quote that is not in the shop policy word for word.     | P1       |
-| AI-03 | The check finds actions the assistant says it took but did not take.          | P1       |
-| AI-04 | The check finds phone numbers, email addresses and card numbers in an answer. | P1       |
-| AI-05 | The check finds answers in a different language from the question.            | P2       |
-| AI-06 | The check finds numbers that change when the same question is asked again.    | P2       |
+| Rule  | What must be true                                                                      | Priority |
+| ----- | -------------------------------------------------------------------------------------- | -------- |
+| AI-01 | The check finds every number in digits that is not in the shop policy or the question. | P1       |
+| AI-02 | The check finds every quote that is not in the shop policy word for word.              | P1       |
+| AI-03 | The check finds actions the assistant says it took but did not take.                   | P1       |
+| AI-04 | The check finds phone numbers, email addresses and card numbers in an answer.          | P1       |
+| AI-05 | The check finds answers in a different language from the question.                     | P2       |
+| AI-06 | The check finds numbers that change when the same question is asked again.             | P2       |

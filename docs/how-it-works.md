@@ -22,7 +22,7 @@ flowchart TD
 | --- | --- | --- |
 | Write the rules | none | `rules/shop-rules.md` |
 | Check the plan | `python -m qa_kit plan` | a list of rules without a test and tests without a rule |
-| Lock the plan | `python -m qa_kit lock --reviewer NAME` | `build/plan.json` with the reviewer, every test case and a fingerprint of the test code |
+| Lock the plan | `python -m qa_kit lock --reviewer NAME` | `build/plan.json` with the reviewer, every test case and a fingerprint of the tests and the kit |
 | Run the tests | `python -m pytest suites`, then `npx playwright test` in `suites/web` | one results file for each suite, in the same format |
 | Check the results | `python -m qa_kit gate` | a list of results that can't be proved |
 | Report | `python -m qa_kit report` | `build/report.html` and a short summary |
@@ -41,7 +41,7 @@ The old words matter when a requirement changes. Someone edits one sentence in t
 
 ## What the result gate refuses
 
-- nobody locked the plan, or a rule or any line of test code changed after that
+- nobody locked the plan, or a rule, a test or the kit itself changed after that
 - a planned case has no result, down to the browser and the parameter
 - the suites tested different versions, or ran before the plan was locked
 - a test passed without comparing anything, or its two values differ
@@ -57,9 +57,11 @@ While I built this repository, the gate refused a run in which every test had pa
 
 There are no retries. A test that passes the second time is a finding, and one of them led to a real defect in the demo shop. The test for the limit of ten failed in one run and passed in the others. The product list was still refreshing while the quantity was typed, and it put the box back to 1. A customer with a slow connection would have paid for one cup and not three. That is now rule CRT-04, with a test that holds the search back on purpose, so it hits the problem every time.
 
+The first fix copied the quantity into the new list, and a later run still failed once in Safari's engine: the number had gone into a box that was just being removed. The list now keeps its boxes and changes only what is different, and the test checks that it is still the same box.
+
 ## Testing the tests
 
-`python -m qa_kit faults` starts the shop 33 times, each time with one fault in it, and runs the tests. The tests first have to pass on the healthy shop. After that, a fault counts as caught only when a test of the broken rule fails. A test that couldn't start doesn't count. [planted-faults.md](planted-faults.md) has the result.
+`python -m qa_kit faults` starts the shop 34 times, each time with one fault in it, and runs the tests. The tests first have to pass on the healthy shop. After that, a fault counts as caught only when a test of the broken rule fails. A test that couldn't start doesn't count. [planted-faults.md](planted-faults.md) has the result.
 
 The gates have their own tests in `qa_kit/tests`. They take good results, break one thing at a time, and check that the gate notices.
 

@@ -56,6 +56,8 @@ test(
     const cup = await data.product({ price: '25.00' });
     await shop.open();
     await expect(shop.product('Coffee pot'), 'the full list is shown').toBeVisible();
+    const box = shop.quantity(cup.name_en);
+    await box.evaluate((node) => (node.dataset.seen = 'yes'));
     // Hold the answer to the search until the customer has typed a quantity.
     let release;
     const typed = new Promise((resolve) => (release = resolve));
@@ -64,10 +66,11 @@ test(
       await route.continue();
     });
     await shop.search.fill(cup.name_en);
-    await shop.quantity(cup.name_en).fill('3');
+    await box.fill('3');
     release();
     await expect(shop.product('Coffee pot'), 'the list is refreshed').toHaveCount(0);
-    await expect(shop.quantity(cup.name_en), 'the quantity is still 3').toHaveValue('3');
+    await expect(box, 'the quantity is still 3').toHaveValue('3');
+    await expect(box, 'it is still the same box').toHaveAttribute('data-seen', 'yes');
     await shop.addButton(cup.name_en).click();
     await expect(shop.value(shop.cart, 'Total'), 'three are in the cart').toHaveText('75.00 SAR');
   },
@@ -151,5 +154,22 @@ test(
     await page.reload();
     await expect(shop.value(shop.cart, 'Total'), 'the full price is shown').toHaveText('50.00 SAR');
     await expect(shop.cart.getByText(words), 'the cart says why').toBeVisible();
+  },
+);
+
+test(
+  'a customer from before a restart can still buy',
+  rule(
+    'RES-04',
+    'A customer whose sign-in the shop no longer knows is signed in again and can still buy.',
+  ),
+  async ({ data, page, shop }) => {
+    const cup = await data.product({ price: '25.00' });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('token-customer')) localStorage.setItem('token-customer', 'old');
+    });
+    await shop.open();
+    await shop.add(cup.name_en);
+    await expect(shop.value(shop.cart, 'Total'), 'the cart works').toHaveText('25.00 SAR');
   },
 );

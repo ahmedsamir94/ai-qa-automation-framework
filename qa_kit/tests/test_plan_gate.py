@@ -112,3 +112,10 @@ def test_the_runners_and_the_code_must_agree(project):
         "suites/test_cart.py::TestMoney::test_hidden runs but names no rule",
         "suites/cart.spec.js::ten lines is in the code but does not run",
     ]
+
+
+def test_a_browser_title_may_have_brackets():
+    assert (
+        listing.base("suites/a.spec.js::Arabic [ar] reads well [webkit]") == "suites/a.spec.js::Arabic [ar] reads well"
+    )
+    assert listing.base("suites/test_a.py::test_total[[1]-x]") == "suites/test_a.py::test_total"

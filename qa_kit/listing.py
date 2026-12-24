@@ -22,7 +22,9 @@ def every_case():
 
 def base(case):
     """The test a case belongs to, without its parameters or browser."""
-    return re.sub(r" ?\[.*\]$", "", case, flags=re.DOTALL)
+    if ".spec.js::" in case:
+        return re.sub(r" \[[^\]]*\]$", "", case)  # a browser title may have brackets of its own
+    return case.partition("[")[0]
 
 
 def problems(plan, cases):

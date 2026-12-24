@@ -37,12 +37,14 @@ FAULTS = {
     "phone-in-event": ("EVT-02", "The purchase event carries the customer's phone number."),
     "arabic-left-to-right": ("UI-01", "Arabic pages read from left to right."),
     "typed-quantity-lost": ("CRT-04", "The product list forgets the quantity the customer typed."),
+    "old-sign-in-stuck": ("RES-04", "A customer with an old sign-in is stuck."),
     "mouse-only-pay": ("UI-02", "The pay button can't be reached with the keyboard."),
 }
 
 # Faults in the web pages: the file, the right code, and the wrong code that replaces it.
 PAGE_FAULTS = {
     "arabic-left-to-right": ("shop.js", "language === 'ar' ? 'rtl' : 'ltr'", "'ltr'"),
-    "typed-quantity-lost": ("shop.js", "$(id)?.value ?? 1", "1"),
+    "typed-quantity-lost": ("shop.js", "shown.get(product.sku) ?? ", ""),
+    "old-sign-in-stuck": ("common.js", "content.error === 'sign_in' && retry", "false"),
     "mouse-only-pay": ("shop.html", '<button id="pay"', '<button id="pay" tabindex="-1"'),
 }

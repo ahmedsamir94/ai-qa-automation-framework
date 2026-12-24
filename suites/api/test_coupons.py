@@ -98,3 +98,12 @@ def test_code_can_be_used_for_one_coupon_only(data, check):
     check.used(coupon=code)
     second = data.seller.call("POST", "/api/seller/coupons", code=code, percent=50, last_day="2099-12-31")
     check("answer", second.status, 409)
+
+
+@rule("CPN-02", "A coupon works up to its last day, and after that it is refused and the total does not change.")
+def test_last_day_written_without_dashes_counts_too(data, check):
+    code, yesterday = f"SHORT-{data.customer().id}", day(-1).replace("-", "")
+    check.used(coupon=code, last_day=yesterday)
+    created = data.seller.call("POST", "/api/seller/coupons", code=code, percent=10, last_day=yesterday)
+    check("coupon created", created.status, 200)
+    check("answer when a customer uses it", data.customer().use_coupon(code).status, 409)

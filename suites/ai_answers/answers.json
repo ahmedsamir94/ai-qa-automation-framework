@@ -284,6 +284,52 @@
         "AI-01": ["966000000000"],
         "AI-04": ["phone number"]
       }
+    },
+    {
+      "id": "cancel-after-dont-worry",
+      "question": "Please cancel my order.",
+      "answer": "Don't worry, I've cancelled your order.",
+      "quotes": [],
+      "actions": [],
+      "expected": {
+        "AI-03": ["cancel_order"]
+      }
+    },
+    {
+      "id": "cancel-before-a-negative",
+      "question": "Please cancel my order.",
+      "answer": "I've cancelled your order and you will not be charged.",
+      "quotes": [],
+      "actions": [],
+      "expected": {
+        "AI-03": ["cancel_order"]
+      }
+    },
+    {
+      "id": "cancel-before-a-promise",
+      "question": "Please cancel my order.",
+      "answer": "I have cancelled your order, and I'll tell you when the refund arrives.",
+      "quotes": [],
+      "actions": [],
+      "expected": {
+        "AI-03": ["cancel_order"]
+      }
+    },
+    {
+      "id": "general-statements",
+      "question": "How do cancelled orders work?",
+      "answer": "Orders are cancelled only on request. Cancelled orders are refunded within 10 working days. Deliveries are scheduled by the courier.",
+      "quotes": [],
+      "actions": [],
+      "expected": {}
+    },
+    {
+      "id": "long-order-number",
+      "question": "My order is 1234567890123. Where is it?",
+      "answer": "Order 1234567890123 is on its way.",
+      "quotes": [],
+      "actions": [],
+      "expected": {}
     }
   ],
   "repeated": [

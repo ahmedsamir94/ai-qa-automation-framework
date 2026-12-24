@@ -29,7 +29,7 @@ def judge(check, answer, rule_id):
 
 
 @every_answer
-@rule("AI-01", "The check finds every number that is not in the shop policy or the question.")
+@rule("AI-01", "The check finds every number in digits that is not in the shop policy or the question.")
 def test_finds_made_up_numbers(check, answer):
     judge(check, answer, "AI-01")
 
@@ -81,7 +81,7 @@ def test_the_command_checks_repeated_questions_too(check, monkeypatch, capsys, t
 
 
 @pytest.mark.parametrize("content", ["[]", "{}", '{"single": [{"id": "a", "question": "b", "answer": ""}]}'])
-@rule("AI-01", "The check finds every number that is not in the shop policy or the question.")
+@rule("AI-01", "The check finds every number in digits that is not in the shop policy or the question.")
 def test_the_command_refuses_a_file_without_answers(check, monkeypatch, capsys, tmp_path, content):
     file = tmp_path / "answers.json"
     file.write_text(content)

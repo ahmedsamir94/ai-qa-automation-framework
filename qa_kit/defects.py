@@ -36,6 +36,8 @@ def _keep(defect_id, row, step, build):
     folder.mkdir(parents=True, exist_ok=True)
     kept = []
     for entry in row["evidence"]:
+        if not (build / entry["file"]).exists():
+            continue  # the result gate reports it
         name = entry["file"].rpartition("/")[2]
         kept.append(shutil.copy(build / entry["file"], folder / f"{step}-{name}").relative_to(build).as_posix())
     return kept

@@ -2,13 +2,19 @@
 
 export const $ = (id) => document.getElementById(id);
 
-export async function api(method, address, body, role = 'customer') {
+export async function api(method, address, body, role = 'customer', retry = true) {
+  const pass = await token(role);
   const answer = await fetch(address, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token(role)}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${pass}` },
     body: body ? JSON.stringify(body) : undefined,
   });
   const content = await answer.json();
+  if (content.error === 'sign_in' && retry) {
+    // The shop starts empty every time, so a token from an earlier start is no longer known.
+    if (localStorage.getItem(`token-${role}`) === pass) localStorage.removeItem(`token-${role}`);
+    return api(method, address, body, role, false);
+  }
   if (!answer.ok) throw Object.assign(new Error(content.message), { code: content.error });
   return content;
 }

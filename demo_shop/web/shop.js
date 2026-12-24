@@ -139,30 +139,49 @@ async function showProducts() {
   // A slow answer to an older search must not replace the newer one.
   if (search !== lastSearch) return;
   $('none').hidden = products.length > 0;
-  $('products').replaceChildren(
-    ...products.map((product) => {
-      const item = element('li');
-      const id = `quantity-${product.sku}`;
-      const [label, box] = quantityBox(id, product, $(id)?.value ?? 1);
-      const button = element('button', product.sold_out ? words().soldOut : words().add, {
-        type: 'button',
-        disabled: product.sold_out,
-      });
-      button.setAttribute('aria-label', `${button.textContent}: ${nameOf(product)}`);
-      button.addEventListener('click', () =>
-        attempt(async () => {
-          showCart(
-            await api('PUT', `/api/cart/lines/${product.sku}`, { quantity: Number(box.value) }),
-          );
-          return words().added;
-        }),
-      );
-      const row = element('div', undefined, { className: 'row' });
-      row.append(element('span', sar(product.price), { className: 'price' }), label, box, button);
-      item.append(element('h3', nameOf(product)), row);
-      return item;
+  // Products that stay keep their place on the page. A new box could lose what is being typed.
+  const shown = new Map([...$('products').children].map((item) => [item.dataset.sku, item]));
+  const items = products.map((product) => {
+    const item = shown.get(product.sku) ?? productItem(product.sku);
+    showProduct(item, product);
+    return item;
+  });
+  for (const item of shown.values()) if (!items.includes(item)) item.remove();
+  items.forEach((item, place) => {
+    const there = $('products').children[place];
+    if (there !== item) $('products').insertBefore(item, there ?? null);
+  });
+}
+
+function productItem(sku) {
+  const item = element('li');
+  item.dataset.sku = sku;
+  const id = `quantity-${sku}`;
+  const box = element('input', undefined, { id, type: 'number', min: 1, max: 10, value: 1 });
+  const label = element('label', undefined, { htmlFor: id });
+  label.style.fontWeight = 'normal';
+  const button = element('button', undefined, { type: 'button' });
+  button.addEventListener('click', () =>
+    attempt(async () => {
+      showCart(await api('PUT', `/api/cart/lines/${sku}`, { quantity: Number(box.value) }));
+      return words().added;
     }),
   );
+  const row = element('div', undefined, { className: 'row' });
+  row.append(element('span', undefined, { className: 'price' }), label, box, button);
+  item.append(element('h3'), row);
+  return item;
+}
+
+function showProduct(item, product) {
+  const [label, box, button] = ['label', 'input', 'button'].map((tag) => item.querySelector(tag));
+  item.querySelector('h3').textContent = nameOf(product);
+  item.querySelector('.price').textContent = sar(product.price);
+  label.textContent = words().quantity;
+  box.setAttribute('aria-label', `${words().quantity}: ${nameOf(product)}`);
+  button.disabled = product.sold_out;
+  button.textContent = product.sold_out ? words().soldOut : words().add;
+  button.setAttribute('aria-label', `${button.textContent}: ${nameOf(product)}`);
 }
 
 function showCart(cart) {

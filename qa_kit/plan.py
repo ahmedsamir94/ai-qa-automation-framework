@@ -14,7 +14,8 @@ from datetime import UTC, datetime
 
 from . import config, rules
 
-KINDS = {".py", ".js", ".json", ".md"}
+KIT = [config.ROOT / name for name in ("qa_kit", "conftest.py", "pyproject.toml")]
+KINDS = {".py", ".js", ".json", ".md", ".toml"}
 SKIP = {"node_modules", "test-results", "playwright-report"}
 TEXT = r"""(['"`])(.*?)\{}"""
 JS_TEST = re.compile(
@@ -96,16 +97,17 @@ def read(rules_file=config.RULES, suites=config.SUITES, target=config.TARGET):
             links.extend(found)
             if not found:
                 unlinked.append(test)
-    plan = Plan(rules.read(rules_file), links, unlinked, _source(suites))
+    plan = Plan(rules.read(rules_file), links, unlinked, _source(suites, *KIT))
     plan.problems = _problems(plan, target)
     return plan
 
 
-def _source(suites):
-    """One fingerprint for every file that decides what the tests do."""
+def _source(*places):
+    """One fingerprint for every file that decides what the tests do and how they are judged."""
     content = hashlib.sha256()
-    for path in sorted(suites.rglob("*")):
-        inside = path.relative_to(suites)
+    files = [(path, place.parent) for place in places for path in ([place] if place.is_file() else place.rglob("*"))]
+    for path, top in sorted(files):
+        inside = path.relative_to(top)
         if path.suffix in KINDS and not SKIP & set(inside.parts):
             content.update(inside.as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
     return content.hexdigest()
