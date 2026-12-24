@@ -10,7 +10,7 @@ Everything runs against a small online shop that is part of the repository, so y
 
 This is the report after I planted a fault in the shop. The coupon discount is rounded the wrong way, and customers pay 0.01 SAR too much:
 
-![Test report with 3 of 224 tests failed, and the first failure open](docs/images/report.png)
+![Test report with 3 of 228 tests failed, and the first failure open](docs/images/report.png)
 
 ## What a run shows
 
