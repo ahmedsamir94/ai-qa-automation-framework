@@ -1,0 +1,16 @@
+[project]
+name = "ai-qa-automation-framework"
+version = "1.0.0"
+description = "Test automation frameworks, quality gates, and testing and reviewer skills for AI agents"
+requires-python = ">=3.11"
+dependencies = ["pytest>=9", "requests>=2.32"]
+
+[tool.pytest.ini_options]
+testpaths = ["qa_kit/tests", "suites"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PT", "RUF100"]

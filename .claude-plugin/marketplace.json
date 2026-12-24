@@ -1,0 +1,12 @@
+{
+  "name": "ai-qa-automation-framework",
+  "owner": { "name": "Ahmed Samir Moharam" },
+  "metadata": { "description": "Testing and review skills for Claude Code" },
+  "plugins": [
+    {
+      "name": "qa-skills",
+      "source": "./",
+      "description": "Seven tester skills, four reviewer skills and four agents"
+    }
+  ]
+}

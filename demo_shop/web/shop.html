@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo shop</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/shop.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1 data-text="shop">Demo shop</h1>
+        <button id="language" class="plain" type="button" lang="ar">العربية</button>
+      </div>
+    </header>
+    <main>
+      <div id="message" role="status"></div>
+      <div class="columns">
+        <section aria-labelledby="products-title">
+          <h2 id="products-title" data-text="products">Products</h2>
+          <label for="search" data-text="search">Search</label>
+          <input id="search" type="search" autocomplete="off" />
+          <p id="none" data-text="none" hidden>No product matches your search.</p>
+          <ul id="products"></ul>
+        </section>
+        <div>
+          <section aria-labelledby="cart-title">
+            <h2 id="cart-title" data-text="cart">Your cart</h2>
+            <p id="empty" data-text="empty">Your cart is empty.</p>
+            <div id="cart" hidden>
+              <ul id="lines"></ul>
+              <form id="coupon-form">
+                <label for="coupon" data-text="coupon">Coupon</label>
+                <div class="row">
+                  <input id="coupon" autocomplete="off" style="flex: 1" />
+                  <button class="plain" data-text="apply">Apply</button>
+                </div>
+              </form>
+              <dl>
+                <dt data-text="subtotal">Subtotal</dt>
+                <dd id="subtotal"></dd>
+                <dt data-text="discount">Discount</dt>
+                <dd id="discount"></dd>
+                <dt class="total" data-text="total">Total</dt>
+                <dd class="total" id="total"></dd>
+              </dl>
+              <form id="checkout">
+                <label for="address" data-text="address">Delivery address</label>
+                <input id="address" autocomplete="off" required />
+                <label for="card" data-text="card">Card</label>
+                <select id="card">
+                  <option value="demo-card-ok" data-text="goodCard">Demo card</option>
+                  <option value="demo-card-declined" data-text="badCard">
+                    Demo card that is declined
+                  </option>
+                </select>
+                <p><button id="pay" data-text="pay">Pay</button></p>
+              </form>
+            </div>
+          </section>
+          <section id="order" aria-labelledby="order-title" hidden>
+            <h2 id="order-title" data-text="order">Your order</h2>
+            <dl>
+              <dt data-text="number">Order number</dt>
+              <dd id="order-number"></dd>
+              <dt data-text="status">Status</dt>
+              <dd id="order-status"></dd>
+              <dt class="total" data-text="paid">Paid</dt>
+              <dd class="total" id="order-total"></dd>
+            </dl>
+            <div class="row">
+              <button id="refresh" type="button" class="plain" data-text="refresh">
+                Refresh status
+              </button>
+              <button id="cancel" type="button" class="plain" data-text="cancel">
+                Cancel order
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

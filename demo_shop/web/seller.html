@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seller portal</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/seller.js"></script>
+  </head>
+  <body>
+    <header>
+      <div><h1>Seller portal</h1></div>
+    </header>
+    <main>
+      <div id="message" role="status"></div>
+      <section aria-labelledby="add-title">
+        <h2 id="add-title">Add a product</h2>
+        <form id="add">
+          <label for="name-en">Name in English</label>
+          <input id="name-en" autocomplete="off" />
+          <label for="name-ar">Name in Arabic</label>
+          <input id="name-ar" dir="rtl" lang="ar" autocomplete="off" />
+          <label for="price">Price in SAR</label>
+          <input id="price" inputmode="decimal" autocomplete="off" />
+          <label for="stock">Stock</label>
+          <input id="stock" type="number" min="0" value="1" />
+          <p><button>Send for approval</button></p>
+        </form>
+      </section>
+      <section aria-labelledby="waiting-title">
+        <h2 id="waiting-title">Products added in this session</h2>
+        <p id="none">Nothing yet.</p>
+        <ul id="added"></ul>
+      </section>
+    </main>
+  </body>
+</html>

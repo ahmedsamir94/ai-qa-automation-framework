@@ -1,0 +1,240 @@
+import { $, api, attempt, element } from './common.js';
+
+const WORDS = {
+  en: {
+    shop: 'Demo shop',
+    products: 'Products',
+    search: 'Search',
+    none: 'No product matches your search.',
+    cart: 'Your cart',
+    empty: 'Your cart is empty.',
+    coupon: 'Coupon',
+    apply: 'Apply',
+    subtotal: 'Subtotal',
+    discount: 'Discount',
+    total: 'Total',
+    address: 'Delivery address',
+    card: 'Card',
+    goodCard: 'Demo card',
+    badCard: 'Demo card that is declined',
+    pay: 'Pay',
+    order: 'Your order',
+    number: 'Order number',
+    status: 'Status',
+    paid: 'Paid',
+    refresh: 'Refresh status',
+    cancel: 'Cancel order',
+    add: 'Add to cart',
+    soldOut: 'Sold out',
+    quantity: 'Quantity',
+    remove: 'Remove',
+    added: 'Added to your cart.',
+    couponOn: 'Coupon applied.',
+    thanks: 'Thank you. Your order is placed.',
+    cancelled: 'Your order is cancelled.',
+    states: {
+      placed: 'Placed',
+      picked: 'Ready to ship',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    },
+  },
+  ar: {
+    shop: 'متجر تجريبي',
+    products: 'المنتجات',
+    search: 'بحث',
+    none: 'لا يوجد منتج يطابق بحثك.',
+    cart: 'سلتك',
+    empty: 'سلتك فارغة.',
+    coupon: 'كوبون الخصم',
+    apply: 'تطبيق',
+    subtotal: 'المجموع قبل الخصم',
+    discount: 'الخصم',
+    total: 'الإجمالي',
+    address: 'عنوان التوصيل',
+    card: 'البطاقة',
+    goodCard: 'بطاقة تجريبية',
+    badCard: 'بطاقة تجريبية مرفوضة',
+    pay: 'ادفع',
+    order: 'طلبك',
+    number: 'رقم الطلب',
+    status: 'الحالة',
+    paid: 'المدفوع',
+    refresh: 'تحديث الحالة',
+    cancel: 'إلغاء الطلب',
+    add: 'أضف إلى السلة',
+    soldOut: 'نفدت الكمية',
+    quantity: 'الكمية',
+    remove: 'حذف',
+    added: 'تمت الإضافة إلى سلتك.',
+    couponOn: 'تم تطبيق الكوبون.',
+    thanks: 'شكرا لك. تم استلام طلبك.',
+    cancelled: 'تم إلغاء طلبك.',
+    states: {
+      placed: 'تم الطلب',
+      picked: 'جاهز للشحن',
+      shipped: 'تم الشحن',
+      delivered: 'تم التوصيل',
+      cancelled: 'ملغي',
+    },
+  },
+};
+
+let language = localStorage.getItem('language') ?? 'en';
+let requestKey = crypto.randomUUID();
+let order = null;
+
+const words = () => WORDS[language];
+const nameOf = (item) => item[`name_${language}`];
+const sar = (amount) => `${amount} SAR`;
+
+function translate() {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  document.title = words().shop;
+  for (const node of document.querySelectorAll('[data-text]'))
+    node.textContent = words()[node.dataset.text];
+  $('language').textContent = language === 'ar' ? 'English' : 'العربية';
+  $('language').lang = language === 'ar' ? 'en' : 'ar';
+}
+
+function quantityBox(id, item, value) {
+  const label = element('label', `${words().quantity}: ${nameOf(item)}`, { htmlFor: id });
+  label.style.fontWeight = 'normal';
+  const box = element('input', undefined, { id, type: 'number', min: 1, max: 10, value });
+  return [label, box];
+}
+
+async function showProducts() {
+  const products = await api(
+    'GET',
+    `/api/products?search=${encodeURIComponent($('search').value)}`,
+  );
+  $('none').hidden = products.length > 0;
+  $('products').replaceChildren(
+    ...products.map((product) => {
+      const item = element('li');
+      const [label, box] = quantityBox(`quantity-${product.sku}`, product, 1);
+      const button = element('button', product.sold_out ? words().soldOut : words().add, {
+        type: 'button',
+        disabled: product.sold_out,
+      });
+      button.setAttribute('aria-label', `${button.textContent}: ${nameOf(product)}`);
+      button.addEventListener('click', () =>
+        attempt(async () => {
+          showCart(
+            await api('PUT', `/api/cart/lines/${product.sku}`, { quantity: Number(box.value) }),
+          );
+          return words().added;
+        }),
+      );
+      const row = element('div', undefined, { className: 'row' });
+      row.append(element('span', sar(product.price), { className: 'price' }), label, box, button);
+      item.append(element('h3', nameOf(product)), row);
+      return item;
+    }),
+  );
+}
+
+function showCart(cart) {
+  $('empty').hidden = cart.lines.length > 0;
+  $('cart').hidden = cart.lines.length === 0;
+  $('lines').replaceChildren(
+    ...cart.lines.map((line) => {
+      const item = element('li');
+      const [label, box] = quantityBox(`line-${line.sku}`, line, line.quantity);
+      box.addEventListener('change', () =>
+        attempt(async () =>
+          showCart(
+            await api('PUT', `/api/cart/lines/${line.sku}`, { quantity: Number(box.value) }),
+          ),
+        ),
+      );
+      const remove = element('button', words().remove, { type: 'button', className: 'plain' });
+      remove.setAttribute('aria-label', `${words().remove}: ${nameOf(line)}`);
+      remove.addEventListener('click', () =>
+        attempt(async () => showCart(await api('DELETE', `/api/cart/lines/${line.sku}`))),
+      );
+      const row = element('div', undefined, { className: 'row' });
+      row.append(label, box, element('span', sar(line.total), { className: 'price' }), remove);
+      item.append(element('h3', nameOf(line)), row);
+      return item;
+    }),
+  );
+  $('subtotal').textContent = sar(cart.subtotal);
+  $('discount').textContent = sar(cart.discount);
+  $('total').textContent = sar(cart.total);
+}
+
+function showOrder() {
+  $('order').hidden = !order;
+  if (!order) return;
+  $('order-number').textContent = order.id;
+  $('order-status').textContent = words().states[order.status];
+  $('order-total').textContent = sar(order.total);
+}
+
+async function showAll() {
+  translate();
+  showOrder();
+  await showProducts();
+  showCart(await api('GET', '/api/cart'));
+}
+
+$('language').addEventListener('click', () => {
+  language = language === 'ar' ? 'en' : 'ar';
+  localStorage.setItem('language', language);
+  attempt(showAll);
+});
+
+$('search').addEventListener('input', () => attempt(showProducts));
+
+$('coupon-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  attempt(async () => {
+    showCart(await api('POST', '/api/cart/coupon', { code: $('coupon').value.trim() }));
+    return words().couponOn;
+  });
+});
+
+$('checkout').addEventListener('submit', (event) => {
+  event.preventDefault();
+  $('pay').disabled = true;
+  attempt(async () => {
+    try {
+      order = await api('POST', '/api/checkout', {
+        card: $('card').value,
+        address: $('address').value,
+        request_key: requestKey,
+      });
+      requestKey = crypto.randomUUID();
+    } finally {
+      $('pay').disabled = false;
+    }
+    localStorage.setItem('order', order.id);
+    await showAll();
+    return words().thanks;
+  });
+});
+
+$('refresh').addEventListener('click', () =>
+  attempt(async () => {
+    order = await api('GET', `/api/orders/${order.id}`);
+    showOrder();
+  }),
+);
+
+$('cancel').addEventListener('click', () =>
+  attempt(async () => {
+    order = await api('POST', `/api/orders/${order.id}/cancel`);
+    await showAll();
+    return words().cancelled;
+  }),
+);
+
+attempt(async () => {
+  const kept = localStorage.getItem('order');
+  if (kept) order = await api('GET', `/api/orders/${kept}`).catch(() => null);
+  await showAll();
+});

@@ -1,0 +1,24 @@
+{
+  "name": "demo-shop-web-tests",
+  "version": "1.0.0",
+  "description": "Browser tests of the demo shop with Playwright",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --project=chromium --headed --workers=1",
+    "lint": "eslint . && prettier --check . ../load/shop.k6.js ../../demo_shop/web"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-playwright": "2.12.2",
+    "globals": "17.15.0",
+    "prettier": "3.10.2"
+  }
+}

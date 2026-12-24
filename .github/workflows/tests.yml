@@ -1,0 +1,117 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Code and plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # The oldest version the README promises. The other jobs use a newer one.
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: suites/web/package-lock.json
+      - run: pip install -r requirements.txt
+      - run: npm ci
+        working-directory: suites/web
+      - name: Style
+        run: ruff check . && ruff format --check . && npm --prefix suites/web run lint
+      - name: Tests of the kit and the Python suites
+        run: python -m pytest
+      - name: Plan gate, and the traceability page is up to date
+        run: python -m qa_kit plan --write && git diff --exit-code docs/traceability.md
+
+  cycle:
+    name: Full test cycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: suites/web/package-lock.json
+      - run: pip install -r requirements.txt
+      - run: npm ci && npx playwright install --with-deps chromium firefox webkit
+        working-directory: suites/web
+      - run: python -m qa_kit cycle --reviewer "demo run"
+      - name: Show the summary on the run page
+        if: always()
+        run: cat build/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-report
+          path: |
+            build/report.html
+            build/summary.md
+            build/plan.json
+            build/defects.json
+            build/results
+            build/evidence
+
+  faults:
+    name: Planted faults
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: suites/web/package-lock.json
+      - run: pip install -r requirements.txt
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: suites/web
+      - run: python -m qa_kit faults
+      - name: Show the table on the run page
+        if: always()
+        run: cat build/planted-faults.md >> "$GITHUB_STEP_SUMMARY"
+
+  load:
+    name: Load at five levels
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - uses: grafana/setup-k6-action@v1
+      - run: pip install -r requirements.txt
+      - name: Start the shop
+        run: |
+          python -m demo_shop --port 8080 &
+          curl --silent --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:8080
+      - run: python -m suites.load.levels --url http://127.0.0.1:8080
+      - run: k6 run --quiet -e SHOP_URL=http://127.0.0.1:8080 suites/load/shop.k6.js
